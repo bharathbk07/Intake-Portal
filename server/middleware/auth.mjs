@@ -1,3 +1,5 @@
+import { sendProblem } from '../../packages/api-contracts/problemDetails.mjs';
+import { isDemoToken } from '../../services/demo-session/index.mjs';
 import {
   computeSessionExpiryIso,
   extractBearerToken,
@@ -10,6 +12,8 @@ import { callPythonDb } from '../db/pythonBridge.mjs';
 export async function resolveSessionUser(req) {
   const token = extractBearerToken(req);
   if (!token) return null;
+  // Zero Trust boundary: enterprise endpoints MUST NEVER accept demo-issued identities
+  if (isDemoToken(token)) return null;
   const tokenHash = hashSessionToken(token);
   const res = await callPythonDb('get_session_user', { tokenHash });
   const user = res.data?.user;
@@ -21,12 +25,16 @@ export async function requireAuth(req, res, next) {
   try {
     const session = await resolveSessionUser(req);
     if (!session) {
-      res.status(401).json({ error: 'Authentication required. Please sign in.' });
+      sendProblem(req, res, {
+        status: 401,
+        detail: 'Authentication required. Please sign in.',
+      });
       return;
     }
     if (!isInternalRole(session.user.role)) {
-      res.status(403).json({
-        error: 'Portal sign-in is restricted to admins, reviewers, and team members.',
+      sendProblem(req, res, {
+        status: 403,
+        detail: 'Portal sign-in is restricted to admins, reviewers, and team members.',
       });
       return;
     }
@@ -35,7 +43,10 @@ export async function requireAuth(req, res, next) {
     req.authExpiresAt = session.expiresAt;
     next();
   } catch (err) {
-    res.status(500).json({ error: err?.message || 'Unable to verify session.' });
+    sendProblem(req, res, {
+      status: 500,
+      detail: err?.message || 'Unable to verify session.',
+    });
   }
 }
 
@@ -43,8 +54,9 @@ export function requireRole(...allowedRoles) {
   const roleSet = new Set(allowedRoles);
   return (req, res, next) => {
     if (!req.authUser || !roleSet.has(req.authUser.role)) {
-      res.status(403).json({
-        error: `Access denied. Required role: ${allowedRoles.join(' or ')}.`,
+      sendProblem(req, res, {
+        status: 403,
+        detail: `Access denied. Required role: ${allowedRoles.join(' or ')}.`,
       });
       return;
     }

@@ -1,0 +1,1760 @@
+# Veritas Experience Lab — Interactive Demo Mode Implementation
+
+## 1. Role and Objective
+
+Act as a Principal Software Architect, Senior Full-Stack Engineer, UX Architect, Security Architect, AI Platform Engineer and Quality Engineering Lead.
+
+Design and implement a comprehensive, fully interactive demonstration environment for the existing Veritas NFT application.
+
+Name this capability:
+
+**Veritas Experience Lab**
+
+Tagline: *Explore. Experience. Understand.*
+
+The objective is to enable leadership, stakeholders, customers, engineering teams and potential users to experience the complete application without:
+
+- Login credentials.
+- Account registration.
+- Corporate SSO.
+- Jira credentials.
+- Confluence credentials.
+- LiteLLM credentials.
+- Production data.
+- Live enterprise integrations.
+- Manual database preparation.
+
+The demo must behave like the actual application, not merely display static dashboards, screenshots or hardcoded UI components.
+
+Preserve the existing enterprise application, visual design system, business functionality, microservices architecture and Zero Trust security principles.
+
+---
+
+## 2. Mandatory Existing Application Audit
+
+Before implementation, inspect the complete current source code.
+
+Identify:
+
+- All frontend routes and pages.
+- All supported user types and roles.
+- Role-specific navigation.
+- Public intake forms.
+- Questionnaire configurations.
+- Conditional branching.
+- Dashboards and visualizations.
+- Request lifecycle and assignments.
+- Application Registry.
+- Application Intelligence.
+- AI processing workflows.
+- Jira and Confluence integrations.
+- Administrative features.
+- Database schemas.
+- API endpoints.
+- Microservice boundaries.
+- Authentication and authorization.
+- Existing demo flags, seed data and mock integrations.
+- Existing design system and visual assets.
+
+Create a page-by-page demo coverage matrix.
+
+For every page, identify:
+
+- Required data.
+- Available user actions.
+- Required permissions.
+- Backend dependencies.
+- External integrations.
+- Empty states.
+- Error states.
+- Demo implementation requirements.
+
+Reuse and improve existing demo functionality instead of creating duplicate implementations.
+
+Do not assume previous implementation reports accurately represent the current source code.
+
+---
+
+## 3. Core Demo Requirements
+
+Implement the following mandatory capabilities:
+
+1. No manual login.
+2. No registration.
+3. All implemented user types available.
+4. One-click persona switching.
+5. Realistic demo data on every applicable page.
+6. Fully functional user interactions.
+7. Persistent changes within an individual demo session.
+8. Shared data between personas within the same session.
+9. Isolation between different demo visitors.
+10. Complete isolation from enterprise data.
+11. Simulated Jira, Confluence and AI integrations.
+12. Reset and restart capability.
+13. Guided product demonstrations.
+14. Multiple engineering scenarios.
+15. Consistent visual experience.
+16. No dependency on live external systems.
+
+The demo must support the complete application lifecycle from public intake submission through engineering execution and Application Intelligence.
+
+---
+
+## 4. Application Entry Experience
+
+Provide two clearly separated application experiences.
+
+### Enterprise Workspace
+
+- Existing enterprise authentication.
+- Corporate SSO where configured.
+- Real engineering requests.
+- Authorized enterprise data.
+- Approved live integrations.
+- Existing security controls.
+
+### Veritas Experience Lab
+
+- No login.
+- No password.
+- No registration.
+- Immediate access.
+- Synthetic data.
+- Interactive workflows.
+- Simulated integrations.
+- Persona switching.
+
+Create an attractive entry experience using the existing Veritas design system.
+
+Use meaningful icons, illustrations, concise descriptions and clear actions.
+
+Suggested actions:
+
+- Enter Enterprise Workspace.
+- Explore Interactive Demo.
+
+In a dedicated demo deployment, allow users to enter Experience Lab directly without displaying an enterprise login screen.
+
+Support a shareable demo URL such as `/demo`, subject to the existing routing architecture.
+
+Do not expose production authentication or configuration details through the demo entry page.
+
+---
+
+## 5. Login-Free Persona Selection
+
+Automatically discover all implemented application roles.
+
+Provide every supported user type as a selectable demo persona.
+
+Suggested personas include:
+
+| Persona | Demonstration capabilities |
+|---|---|
+| External Requester | Complete and submit intake requests |
+| NFT Reviewer | Review, prioritize and assign requests |
+| Team Member | Execute engineering activities |
+| Performance Engineer | Analyze workloads, NFRs and performance findings |
+| Engineering Manager | Review team workload, delivery and risks |
+| Executive / VP | Explore portfolio-level engineering insights |
+| Administrator | Manage configurations, users and integrations |
+
+Map personas to actual application roles and permissions.
+
+Do not invent unsupported permissions or imply that proposed personas already exist.
+
+Where manager or executive roles are not implemented, document the gap and introduce them only with explicitly defined authorization policies and functional workflows.
+
+### Persona Selection Page
+
+Create visually attractive persona cards containing:
+
+- Role-specific icon.
+- Persona name.
+- Short description.
+- Available capabilities.
+- Suggested demonstration journey.
+- Continue action.
+
+Selecting a persona must immediately open the corresponding workspace without asking for credentials.
+
+### Global Persona Switcher
+
+Provide a persistent persona switcher in the demo navigation header.
+
+Users must be able to switch between personas from any applicable page.
+
+When switching personas:
+
+- Update the navigation.
+- Update permissions.
+- Update available actions.
+- Update dashboard content.
+- Update the active synthetic identity.
+- Clear or revalidate authorization-sensitive frontend caches.
+- Redirect away from pages inaccessible to the selected persona.
+- Preserve the existing demo session and its business data.
+
+Do not require logout or login.
+
+---
+
+## 6. Demo Identity and Zero Trust Security
+
+No manual login must not mean disabling backend authentication or authorization.
+
+Implement a dedicated demo session and identity mechanism.
+
+```text
+Anonymous demo visitor
+        |
+Create isolated demo session
+        |
+Select demo persona
+        |
+Issue short-lived demo identity
+        |
+API Gateway / Demo BFF
+        |
+Service-level authentication
+        |
+Role and resource authorization
+        |
+Isolated demo services and data
+```
+
+Implement:
+
+- Automatically generated demo session identifiers.
+- Cryptographically secure session tokens.
+- Short-lived synthetic identities.
+- Server-side persona validation.
+- Demo-specific token issuer and audience.
+- Secure HttpOnly session cookies where appropriate.
+- CSRF protection.
+- Session expiration.
+- Session renewal.
+- Resource-level authorization.
+- Assignment-level authorization.
+- Rate limiting.
+
+Persona selection must be restricted to an approved set of synthetic demo identities.
+
+Never accept arbitrary roles or identity claims directly from browser-supplied headers.
+
+Production services must reject demo-issued identities.
+
+Demo services must not accept production identities as a mechanism for accessing enterprise data.
+
+Do not implement an authentication bypass.
+
+---
+
+## 7. Demo Environment Isolation
+
+The preferred architecture is a dedicated demo deployment using the same application codebase as the enterprise environment.
+
+```text
+                    Veritas Application
+                            |
+                    Ingress / Gateway
+                      /             \
+                     /               \
+          Enterprise Environment    Demo Environment
+                   |                       |
+           Enterprise services       Demo services
+                   |                       |
+           Enterprise database       Demo database
+                   |                       |
+            Live integrations       Mock integrations
+                   |                       |
+             Corporate SSO          Demo identities
+```
+
+Isolate:
+
+- Databases.
+- Database credentials.
+- Redis caches.
+- Message queues.
+- Object storage.
+- Background jobs.
+- Session identities.
+- API credentials.
+- Integration configuration.
+- Audit records.
+- Telemetry environment labels.
+
+Use separate runtime configurations and infrastructure boundaries.
+
+Do not implement demo isolation solely through a frontend toggle, URL parameter or client-side flag.
+
+The demo environment must never have access to:
+
+- Production databases.
+- Production credentials.
+- Real enterprise documents.
+- Corporate Jira projects.
+- Corporate Confluence spaces.
+- Real employee information.
+- Production LiteLLM credentials.
+- Production notification systems.
+
+Block unauthorized outbound network access.
+
+---
+
+## 8. Individual Visitor Sandbox
+
+Create an isolated sandbox for every demo visitor.
+
+Each sandbox must contain a consistent initial dataset.
+
+Users should be able to:
+
+- Submit requests.
+- Modify demo records.
+- Assign requests.
+- Change statuses.
+- Trigger intelligence processing.
+- Update configurations.
+- Explore administrative functions.
+- Switch personas.
+- Simulate failures.
+- Reset their environment.
+
+Changes made by one persona must be visible to other personas within the same sandbox.
+
+Changes must never affect another visitor's sandbox.
+
+For example:
+
+1. Visitor A submits a new intake request.
+2. Visitor A switches to Reviewer.
+3. The new request appears in the reviewer dashboard.
+4. The reviewer assigns the request.
+5. Visitor A switches to the assigned Team Member.
+6. The assigned request appears in that workspace.
+7. Visitor B remains unaffected.
+
+Implement configurable session expiration and automatic cleanup.
+
+Evaluate efficient sandbox provisioning using a shared isolated demo database with enforced sandbox ownership, isolated schemas or another appropriate mechanism.
+
+Avoid provisioning an entire infrastructure stack per visitor unless justified by security or operational requirements.
+
+---
+
+## 9. Realistic Synthetic Enterprise Portfolio
+
+Create a fictional but technically realistic enterprise ecosystem.
+
+Suggested applications:
+
+| Application | Architecture and characteristics |
+|---|---|
+| Claims Processing Engine | High-throughput healthcare microservices |
+| Pharmacy Management Platform | Distributed APIs and batch processing |
+| Payment Gateway | Secure, low-latency transaction processing |
+| Digital Commerce Platform | Customer-facing web and mobile workloads |
+| Enterprise Data Hub | Data ingestion and transformation pipelines |
+| Customer Identity Platform | Authentication and authorization services |
+| Provider Management Portal | Enterprise workflows and integrations |
+| Notification Platform | Event-driven messaging |
+| API Management Platform | Gateway and downstream service dependencies |
+| Reporting and Analytics Platform | Analytical queries and reporting |
+| Document Processing Platform | File ingestion and asynchronous processing |
+| Customer Experience Portal | Frontend performance and accessibility |
+
+Each application should have a unique identity, business purpose, technology stack, architecture, ownership, criticality and engineering history.
+
+Create realistic relationships between applications.
+
+Use fictional company names, employee names, email addresses and source-system URLs.
+
+Never use actual confidential enterprise information.
+
+---
+
+## 10. Comprehensive Demo Data Generation
+
+Implement a deterministic, reproducible seed-data generator.
+
+Suggested standard dataset:
+
+| Entity | Suggested volume |
+|---|---:|
+| Applications | 12 |
+| Engineering requests | 60 |
+| Synthetic users | 20 |
+| Jira issues | 250 |
+| Confluence documents | 100 |
+| Architecture components | 100 |
+| Application dependencies | 150 |
+| NFRs | 120 |
+| Historical test executions | 80 |
+| Performance defects | 40 |
+| Incidents | 25 |
+| Engineering recommendations | 60 |
+| Intelligence pipeline executions | 50 |
+| Audit events | 500 |
+| Historical knowledge | 90 days |
+
+These are proposed dataset sizes. Adapt them to the actual database schema and supported functionality.
+
+Support configurable dataset profiles:
+
+- Minimal.
+- Standard.
+- Showcase.
+- Large-scale testing.
+
+Generate data using a fixed random seed.
+
+Use relative timestamps so the demo remains relevant regardless of when it is opened.
+
+Ensure:
+
+- Valid foreign keys.
+- Consistent application identifiers.
+- Valid user assignments.
+- Correct status transitions.
+- Consistent historical timelines.
+- Consistent dashboard aggregations.
+- Valid source references.
+- Realistic engineering metrics.
+- Valid architecture relationships.
+- Evidence-backed AI knowledge.
+
+Do not generate independent random values for related dashboards.
+
+All displayed metrics must be calculated from underlying demo records wherever applicable.
+
+---
+
+## 11. Every Page Must Have Meaningful Demo Content
+
+This is a mandatory acceptance criterion.
+
+Audit every existing route and populate all applicable pages with realistic content.
+
+### Public Intake
+
+- Available testing tracks.
+- Application selection.
+- Questionnaire configuration.
+- Conditional questions.
+- AI-generated follow-up examples.
+- Sample answers.
+- Workload requirements.
+- Environment details.
+- Integration requirements.
+- Submission review.
+- Submission confirmation.
+
+### Reviewer Workspace
+
+- New requests.
+- Pending reviews.
+- Assigned requests.
+- High-priority requests.
+- Overdue requests.
+- Requests awaiting clarification.
+- Application summaries.
+- Team workload.
+- Review history.
+- Assignment history.
+- Request activity timelines.
+
+### Team Member Workspace
+
+- Assigned engineering requests.
+- Pending activities.
+- Engineering milestones.
+- Application Intelligence.
+- NFRs.
+- Test recommendations.
+- Engineering findings.
+- Evidence.
+- Risks.
+- Progress indicators.
+- Historical activities.
+
+### Application Registry
+
+- Application portfolio.
+- Business domains.
+- Application owners.
+- Technology stacks.
+- Criticality.
+- Dependencies.
+- Application lifecycle.
+- Associated engineering requests.
+
+### Application Intelligence
+
+- Application overview.
+- Business capabilities.
+- Critical user journeys.
+- Architecture diagrams.
+- Technology stack.
+- APIs.
+- Service dependencies.
+- Infrastructure components.
+- NFRs.
+- Historical test results.
+- Incidents.
+- Defects.
+- Engineering risks.
+- Recommendations.
+- Knowledge gaps.
+- Evidence citations.
+- Source explorer.
+- Knowledge history.
+- Synchronization history.
+
+### Administration
+
+- Synthetic users.
+- Role assignments.
+- Testing tracks.
+- Questionnaire management.
+- Application configurations.
+- Integration configurations.
+- Mock connection health.
+- AI model configuration.
+- Prompt configurations where supported.
+- Pipeline monitoring.
+- Scheduled jobs.
+- Audit history.
+- System settings.
+
+### Management and Executive Workspaces
+
+Where implemented:
+
+- Portfolio health.
+- Engineering delivery.
+- Application criticality.
+- Request distribution.
+- Team capacity.
+- NFR compliance.
+- Engineering risks.
+- Performance trends.
+- Testing coverage.
+- Intelligence readiness.
+
+No applicable page should appear empty merely because enterprise integrations are unavailable.
+
+Preserve intentional empty states where they demonstrate actual application behaviour.
+
+Do not introduce unsupported modules simply to populate this list.
+
+---
+
+## 12. Fully Functional Public Intake Demo
+
+Implement a complete interactive intake journey.
+
+Allow users to:
+
+- Select testing disciplines.
+- Choose an existing demo application.
+- Register a fictional new application.
+- Answer questionnaire questions.
+- Navigate conditional branches.
+- Receive simulated AI follow-up questions.
+- Review answers.
+- Submit a request.
+- Receive a valid demo request reference.
+
+Provide a **Fill Sample Answers** action.
+
+This action should populate realistic answers based on:
+
+- Selected application.
+- Selected testing tracks.
+- Questionnaire configuration.
+- Conditional branching rules.
+
+Allow users to modify the sample answers before submission.
+
+Use the actual intake validation and business logic.
+
+Do not bypass required fields or conditional rules.
+
+Successful submission must create a real record inside the demo sandbox and trigger the actual supported downstream workflows.
+
+---
+
+## 13. Complete Cross-Persona Request Lifecycle
+
+Implement an end-to-end demonstration journey.
+
+```text
+External Requester
+        |
+Submit NFT intake
+        |
+NFT Reviewer
+        |
+Review and prioritize
+        |
+Assign Team Member
+        |
+Application Intelligence Pipeline
+        |
+Discover and process application knowledge
+        |
+Team Member
+        |
+Analyze NFRs, architecture and risks
+        |
+Execute engineering activities
+        |
+Manager / Executive, where supported
+        |
+Review delivery and engineering insights
+```
+
+All transitions must use actual backend business logic.
+
+Ensure that:
+
+- Newly submitted requests appear in reviewer dashboards.
+- Assignments appear in the assigned engineer's workspace.
+- Status changes update relevant dashboards.
+- Engineering findings appear in associated application profiles.
+- Completed activities update progress.
+- Administrative changes affect the current sandbox.
+- Audit records reflect demo actions.
+
+Do not simulate successful business operations exclusively through frontend state.
+
+---
+
+## 14. Mock Jira and Confluence Ecosystem
+
+Create realistic local source adapters that behave like approved Jira and Confluence integrations.
+
+### Mock Jira
+
+Generate:
+
+- Projects.
+- Epics.
+- Stories.
+- Tasks.
+- Bugs.
+- Performance defects.
+- Incidents.
+- Change requests.
+- Release information.
+- Comments.
+- Labels.
+- Priorities.
+- Issue relationships.
+- Status histories.
+- Synthetic permissions.
+
+### Mock Confluence
+
+Generate:
+
+- Spaces.
+- Architecture documents.
+- System design documents.
+- Application onboarding documents.
+- API specifications.
+- NFR documents.
+- Performance test strategies.
+- Test execution reports.
+- Incident postmortems.
+- Operational runbooks.
+- Deployment guides.
+- Dependency inventories.
+- Release documentation.
+
+Maintain consistent references between Jira issues and Confluence pages.
+
+For example, a performance defect in Jira should reference a relevant test report, affected service and engineering recommendation.
+
+### Connector Behaviour
+
+Mock adapters should support applicable integration behaviours:
+
+- Search.
+- Pagination.
+- Document retrieval.
+- Metadata retrieval.
+- Version tracking.
+- Incremental updates.
+- Permission checks.
+- Source deletion.
+- Rate limiting.
+- Connection failures.
+- Timeouts.
+- Partial responses.
+
+Reuse existing connector interfaces.
+
+Do not create separate demo-only business logic for processing source documents.
+
+---
+
+## 15. Demo AI and LiteLLM Adapter
+
+Implement a deterministic AI provider adapter for demonstration purposes.
+
+The demo must not require a real LiteLLM endpoint or consume paid model tokens.
+
+The adapter should provide realistic, structured responses for supported AI operations, including:
+
+- Intake follow-up questions.
+- Application identity resolution.
+- Document classification.
+- Business capability extraction.
+- Architecture extraction.
+- Technology stack identification.
+- Dependency identification.
+- NFR extraction.
+- Risk identification.
+- Historical test analysis.
+- Engineering recommendations.
+- Knowledge gap identification.
+- Evidence validation.
+- Citation generation.
+
+Use fixture-backed or deterministic rule-based responses that are consistent with the selected synthetic source documents.
+
+All AI-generated demo knowledge must reference valid synthetic evidence.
+
+For embedding and semantic retrieval demonstrations, use a reproducible local fixture or deterministic adapter where appropriate.
+
+Clearly identify limitations in simulated retrieval quality.
+
+Do not claim that deterministic demo responses demonstrate the actual accuracy, reasoning quality or performance of a live LLM.
+
+Display a subtle but clear indication:
+
+**Demo AI — simulated responses**
+
+Production AI configuration must remain separate.
+
+---
+
+## 16. Application Intelligence Pipeline Demonstration
+
+Demonstrate the complete intelligence pipeline.
+
+Support:
+
+- Intake-triggered processing.
+- Scheduled synchronization.
+- Manual refresh.
+- Incremental updates.
+- Failed job retries.
+- Permission changes.
+- Knowledge publication.
+
+The pipeline should execute the actual supported orchestration and processing code using demo adapters.
+
+Suggested stages:
+
+1. Resolve application identity.
+2. Discover Jira projects and issues.
+3. Discover Confluence spaces and documents.
+4. Retrieve source documents.
+5. Validate source permissions.
+6. Normalize documents.
+7. Deduplicate content.
+8. Track document versions.
+9. Chunk documents.
+10. Generate demo embeddings.
+11. Build retrieval indexes.
+12. Extract structured application knowledge.
+13. Correlate source information.
+14. Identify architecture and dependencies.
+15. Extract NFRs and historical findings.
+16. Generate recommendations.
+17. Validate evidence and citations.
+18. Publish versioned knowledge.
+19. Update the engineering workspace.
+
+Provide a visual pipeline progress view showing:
+
+- Current stage.
+- Completed stages.
+- Pending stages.
+- Retrieved document counts.
+- Processing duration.
+- Warnings.
+- Errors.
+- Retry status.
+- Knowledge publication status.
+
+Progress must reflect actual demo job state.
+
+Do not implement a fake progress bar that automatically reaches completion without executing the underlying workflow.
+
+Support an accelerated demonstration execution profile while clearly distinguishing simulated provider latency from actual measured processing time.
+
+---
+
+## 17. Application Intelligence Showcase
+
+Create a rich, visually compelling knowledge profile for every applicable demo application.
+
+For the Claims Processing Engine, for example, include:
+
+- Business purpose.
+- Critical transaction flows.
+- Application architecture.
+- API Gateway.
+- Microservices.
+- Databases.
+- Message brokers.
+- External dependencies.
+- Kubernetes deployment information.
+- Performance objectives.
+- Availability requirements.
+- Scalability requirements.
+- Historical incidents.
+- Performance bottlenecks.
+- Engineering recommendations.
+- Source evidence.
+
+Use meaningful visualizations:
+
+- Interactive architecture topology.
+- Dependency graphs.
+- NFR compliance indicators.
+- Historical performance charts.
+- Risk matrices.
+- Incident timelines.
+- Engineering milestone trackers.
+- Source coverage visualizations.
+- Knowledge freshness indicators.
+- Evidence-linked findings.
+
+Allow users to select architecture components and inspect associated:
+
+- Technology details.
+- APIs.
+- Dependencies.
+- NFRs.
+- Jira issues.
+- Confluence documents.
+- Incidents.
+- Engineering risks.
+- Recommendations.
+
+All relationships must originate from the synthetic dataset and supported knowledge processing.
+
+Do not generate disconnected decorative diagrams.
+
+---
+
+## 18. Demonstration Scenario Library
+
+Implement a scenario switcher.
+
+Each scenario should establish a consistent set of records, source documents, application states and expected outcomes.
+
+### Scenario A — Healthy Application
+
+Demonstrate:
+
+- Complete application knowledge.
+- Successful synchronization.
+- NFR compliance.
+- Successful historical tests.
+- Low engineering risk.
+
+### Scenario B — New Application Onboarding
+
+Demonstrate:
+
+- Public intake submission.
+- Application discovery.
+- Jira and Confluence retrieval.
+- AI knowledge generation.
+- Reviewer assignment.
+
+### Scenario C — Performance Bottleneck
+
+Demonstrate:
+
+- High response times.
+- Database connection pool saturation.
+- Resource utilization.
+- Historical performance tests.
+- Root cause evidence.
+- Optimization recommendations.
+
+### Scenario D — Resilience Incident
+
+Demonstrate:
+
+- Dependency failure.
+- Service degradation.
+- Incident history.
+- Recovery behaviour.
+- Resilience recommendations.
+
+### Scenario E — Missing NFRs
+
+Demonstrate:
+
+- Incomplete requirements.
+- AI follow-up questions.
+- Knowledge gaps.
+- Reviewer clarification.
+- Updated application knowledge.
+
+### Scenario F — Failed Intelligence Pipeline
+
+Demonstrate:
+
+- Jira or Confluence failure.
+- Failed processing stage.
+- Retry.
+- Recovery.
+- Successful knowledge publication.
+
+### Scenario G — Zero Trust Security
+
+Demonstrate:
+
+- Restricted source documents.
+- Different role permissions.
+- Assignment-level restrictions.
+- Denied access.
+- Permission-aware AI knowledge.
+- Source permission revocation.
+
+### Scenario H — Stale Knowledge
+
+Demonstrate:
+
+- Outdated source information.
+- Scheduled synchronization.
+- Incremental retrieval.
+- Updated knowledge version.
+- Freshness indicators.
+
+### Scenario I — Conflicting Requirements
+
+Demonstrate:
+
+- Conflicting Jira and Confluence information.
+- Evidence comparison.
+- Unresolved NFRs.
+- Human review.
+- Knowledge validation.
+
+### Scenario J — Large-Scale Application
+
+Demonstrate:
+
+- Complex architecture.
+- Numerous dependencies.
+- Large source-document collections.
+- Search.
+- Filtering.
+- Pagination.
+- Knowledge visualization.
+
+Scenario changes must be scoped to the current visitor's sandbox.
+
+Require confirmation before replacing existing sandbox changes.
+
+---
+
+## 19. Guided Product Tours
+
+Implement optional guided walkthroughs.
+
+### Quick Overview — approximately 2 minutes
+
+Show:
+
+- Platform purpose.
+- User personas.
+- Engineering workspace.
+- Application Intelligence.
+- Architecture visualization.
+
+### Leadership Demo — approximately 5 minutes
+
+Show:
+
+- Business value.
+- Portfolio visibility.
+- Engineering risks.
+- Request lifecycle.
+- AI-powered application understanding.
+- Executive insights where supported.
+
+### Engineering Demo — approximately 10 minutes
+
+Show:
+
+- Intake questionnaire.
+- Request assignment.
+- Jira and Confluence discovery.
+- Application architecture.
+- NFR extraction.
+- Engineering recommendations.
+- Evidence.
+- Knowledge gaps.
+
+### Technical Architecture Demo
+
+Show:
+
+- Microservice boundaries.
+- Event-driven workflows.
+- Zero Trust controls.
+- Pipeline execution.
+- Failure recovery.
+- Observability.
+
+Tours should include:
+
+- Step indicators.
+- Next and previous actions.
+- Contextual explanations.
+- Highlighted UI elements.
+- Skip and exit controls.
+- Resume capability.
+
+Do not force users to complete a tour before accessing the application.
+
+---
+
+## 20. Presentation Mode
+
+Implement an optional presentation mode for leadership and stakeholder demonstrations.
+
+Features:
+
+- Reduced visual clutter.
+- Larger key metrics.
+- Clear section titles.
+- Expanded architecture diagrams.
+- Simplified navigation.
+- Highlighted business outcomes.
+- Full-screen-friendly layouts.
+- Accessible keyboard controls.
+- Easy return to normal mode.
+
+Do not remove critical status information or security warnings.
+
+Keep the demo designation visible.
+
+Presentation mode must display the same underlying data as the normal workspace.
+
+---
+
+## 21. Visual Design and User Experience
+
+Preserve the existing Veritas Experience 2.0 design system.
+
+The demo should not feel like a database administration tool filled exclusively with text and numbers.
+
+Use:
+
+- Consistent iconography.
+- Existing AI-generated illustrations.
+- Application-specific visual assets.
+- Persona illustrations where appropriate.
+- Meaningful status symbols.
+- Interactive charts.
+- Architecture diagrams.
+- Timelines.
+- Progress indicators.
+- Kanban views where supported.
+- Risk matrices.
+- Sparklines.
+- Visual dependency maps.
+- Contextual tooltips.
+- Skeleton loading states.
+- Clear empty states.
+- Responsive layouts.
+- Subtle transitions.
+
+Use visual elements to communicate information, not merely decorate pages.
+
+Maintain accessible text equivalents for charts, icons and diagrams.
+
+Avoid excessive animation, visual clutter and unnecessary gradients.
+
+Support light and dark themes if already implemented.
+
+Do not introduce external image dependencies that prevent offline demonstrations.
+
+Optimize visual assets for frontend performance.
+
+---
+
+## 22. Persistent Demo Control Centre
+
+Provide a compact demo toolbar or control centre accessible throughout the demo.
+
+Include:
+
+- Current persona.
+- Persona switcher.
+- Current scenario.
+- Scenario switcher.
+- Guided tour.
+- Presentation mode.
+- Sample data controls.
+- Demo time controls.
+- Reset demo.
+- Exit demo.
+
+Display a persistent but unobtrusive indicator:
+
+**DEMO ENVIRONMENT — Synthetic Data**
+
+Provide contextual explanations where integrations or AI outputs are simulated.
+
+The toolbar must never appear in enterprise mode unless explicitly intended as a nonfunctional link to a separately isolated demo deployment.
+
+---
+
+## 23. Demo Time and Scheduled Processing
+
+Allow demonstrations of scheduled workflows without waiting for real daily intervals.
+
+Implement a sandbox-scoped virtual clock or controlled scheduler trigger where appropriate.
+
+Support:
+
+- Run daily synchronization now.
+- Advance demo time by one day.
+- Demonstrate weekly history.
+- Demonstrate stale knowledge.
+- Demonstrate new source-document versions.
+- Demonstrate scheduled job execution.
+- Demonstrate permission changes.
+
+Use the actual supported synchronization and job-processing logic.
+
+Do not change the host system clock.
+
+Do not modify production schedules.
+
+Do not allow one visitor's demo clock to affect another visitor.
+
+---
+
+## 24. Demo Reset and Cleanup
+
+Implement a reliable reset capability.
+
+### Reset Demo
+
+Restore the current sandbox to its original seeded state.
+
+Reset:
+
+- Requests.
+- Assignments.
+- User modifications.
+- Application records.
+- Knowledge profiles.
+- AI jobs.
+- Integration states.
+- Audit history.
+- Scenario-specific changes.
+- Cache entries.
+- Sandbox-specific configuration.
+
+Require confirmation before resetting user modifications.
+
+Ensure pending jobs are cancelled or invalidated so they cannot write stale results after a reset.
+
+Make reset operations idempotent and safe under concurrent requests.
+
+### Automatic Cleanup
+
+Implement:
+
+- Configurable session lifetime.
+- Inactive sandbox expiration.
+- Background cleanup.
+- Storage quotas.
+- Maximum active sandbox limits.
+- Cleanup monitoring.
+
+Never reset shared enterprise data.
+
+Never delete another visitor's sandbox.
+
+---
+
+## 25. Demo Administrative Safety
+
+Allow users to explore all supported administrative pages without production risk.
+
+Administrative actions must affect only the current sandbox.
+
+Allow demonstration of:
+
+- Creating synthetic users.
+- Modifying synthetic roles.
+- Editing questionnaires.
+- Configuring testing tracks.
+- Changing demo integration settings.
+- Testing mock connections.
+- Triggering mock AI jobs.
+- Reviewing audit records.
+
+Prevent:
+
+- Entering or storing real credentials.
+- Configuring arbitrary external endpoints.
+- Sending real email.
+- Connecting to real Jira or Confluence.
+- Accessing production secrets.
+- Changing infrastructure configuration.
+- Executing arbitrary commands.
+- Changing another visitor's sandbox.
+- Modifying enterprise authentication.
+
+Administrative demo access must not grant infrastructure-level privileges.
+
+---
+
+## 26. Microservices Architecture Compatibility
+
+Integrate Demo Mode with the current microservices migration.
+
+Reuse the same:
+
+- Frontend applications.
+- Micro-frontends.
+- API contracts.
+- BFF interfaces.
+- Business services.
+- Validation rules.
+- Authorization policies.
+- Event contracts.
+- Workflow logic.
+- Database schemas.
+- Intelligence processing.
+- Observability instrumentation.
+
+Introduce environment-specific adapters for:
+
+- Identity.
+- Jira.
+- Confluence.
+- MCP.
+- LiteLLM.
+- Embeddings.
+- Notifications.
+- Scheduling.
+- Storage configuration.
+
+Suggested logical structure:
+
+```text
+veritas-nft/
+├── apps/
+│   └── experience-lab/
+├── packages/
+│   ├── demo-contracts/
+│   ├── demo-fixtures/
+│   └── demo-scenarios/
+├── services/
+│   └── demo-session/
+├── adapters/
+│   └── demo/
+│       ├── identity/
+│       ├── jira/
+│       ├── confluence/
+│       ├── litellm/
+│       ├── embeddings/
+│       └── notifications/
+├── tools/
+│   └── demo-data-generator/
+├── infrastructure/
+│   └── demo/
+├── tests/
+│   └── demo/
+└── docs/
+    └── demo/
+```
+
+Adapt this structure to actual service ownership.
+
+Do not introduce unnecessary standalone services if an existing isolated deployment component can safely provide the same functionality.
+
+Do not maintain a separate fork of the entire application for demo purposes.
+
+---
+
+## 27. Performance and Resource Management
+
+Demo Mode must be responsive and reliable.
+
+Proposed initial performance objectives:
+
+| Operation | Target |
+|---|---|
+| Demo entry | Within 3 seconds under agreed conditions |
+| Persona switching | Within 1 second |
+| Dashboard loading | Within 2 seconds |
+| Standard API reads | p95 at or below 200 ms |
+| Intake submission | p95 at or below 1 second |
+| Demo reset | Within 5 seconds for standard datasets where feasible |
+| Intelligence demonstration | Accelerated, bounded execution |
+
+Validate these targets against the actual infrastructure and dataset size.
+
+Implement:
+
+- Lazy loading.
+- Efficient sandbox provisioning.
+- Indexed database queries.
+- Pagination.
+- Bounded architecture graph rendering.
+- Authorization-aware caching.
+- Resource quotas.
+- Background job concurrency limits.
+- Rate limiting.
+- Efficient session cleanup.
+
+Do not preload every source document or dashboard dataset into browser memory.
+
+Prevent anonymous demo visitors from creating unlimited jobs or consuming unlimited storage.
+
+---
+
+## 28. Observability
+
+Instrument Demo Mode using the existing OpenTelemetry architecture.
+
+Separate demo telemetry from enterprise telemetry.
+
+Monitor:
+
+- Demo session creation.
+- Active sessions.
+- Sandbox provisioning latency.
+- Persona switching latency.
+- Page load performance.
+- API response times.
+- Demo job execution.
+- Pipeline completion.
+- Failed scenarios.
+- Reset duration.
+- Cleanup success.
+- Storage consumption.
+- Resource utilization.
+- Authorization failures.
+
+Use environment labels to distinguish demo workloads.
+
+Do not include sensitive session tokens or unrestricted high-cardinality identifiers in metrics.
+
+Provide operational visibility into demo health without collecting unnecessary visitor information.
+
+---
+
+## 29. Automated Testing
+
+Create comprehensive automated tests.
+
+### Functional Testing
+
+Verify:
+
+- Login-free demo entry.
+- Every supported persona.
+- Persona switching from applicable pages.
+- Correct role-based navigation.
+- Populated dashboards.
+- Complete intake submission.
+- Request assignment.
+- Cross-persona data consistency.
+- Application Intelligence.
+- Administrative actions.
+- Scenario switching.
+- Guided tours.
+- Presentation mode.
+- Demo reset.
+
+### Security Testing
+
+Verify:
+
+- Demo identities cannot access production services.
+- Production data cannot be retrieved.
+- Cross-sandbox access is denied.
+- Unauthorized persona claims are rejected.
+- Restricted documents remain restricted.
+- Cached data does not leak between personas.
+- Demo integrations cannot access arbitrary external endpoints.
+- Real notifications cannot be sent.
+- Rate limits and quotas are enforced.
+- Expired sessions cannot access data.
+- Reset cannot affect other sandboxes.
+
+### AI Pipeline Testing
+
+Verify:
+
+- Mock source discovery.
+- Document retrieval.
+- Normalization.
+- Incremental processing.
+- Structured knowledge extraction.
+- Citation consistency.
+- Permission-aware retrieval.
+- Job retry.
+- Knowledge publication.
+- Source deletion.
+- Permission revocation.
+
+### Performance Testing
+
+Verify:
+
+- Concurrent demo sessions.
+- Concurrent persona switching.
+- Dashboard performance.
+- Sandbox provisioning.
+- Concurrent intake submissions.
+- Concurrent intelligence jobs.
+- Reset operations.
+- Cleanup under load.
+
+### Resilience Testing
+
+Verify:
+
+- Worker failure.
+- Mock Jira failure.
+- Mock Confluence failure.
+- Mock LiteLLM failure.
+- Interrupted reset.
+- Duplicate events.
+- Expired sessions.
+- Partial synchronization.
+- Stale background jobs.
+
+### UI and Accessibility Testing
+
+Verify:
+
+- Responsive layouts.
+- Keyboard navigation.
+- Screen reader compatibility.
+- Accessible charts.
+- Color contrast.
+- Reduced motion.
+- Visual regression.
+- No broken navigation.
+
+Use Playwright or the existing automated testing framework.
+
+---
+
+## 30. Page-by-Page Demo Coverage Report
+
+Produce a coverage matrix containing:
+
+| Page | Persona | Demo data | Interactive actions | Backend connected | Verified status |
+|---|---|---|---|---|---|
+
+Include every implemented route.
+
+Identify:
+
+- Fully functional pages.
+- Partially functional pages.
+- Pages with missing demo data.
+- Unsupported features.
+- Unverified integrations.
+- Broken navigation.
+- Remaining empty states.
+
+The target is 100% coverage of applicable implemented pages.
+
+Do not report 100% coverage without automated or manual verification.
+
+---
+
+## 31. Deployment and Configuration
+
+Support a dedicated demo deployment profile.
+
+Provide documented configuration for:
+
+- Demo environment enablement.
+- Session expiration.
+- Dataset profile.
+- Maximum active sessions.
+- Sandbox quotas.
+- Mock integration selection.
+- Demo scheduling.
+- Scenario availability.
+- Presentation mode.
+- Guided tours.
+- Cleanup frequency.
+
+Use server-side deployment configuration as the authoritative source.
+
+Prevent client-side parameters from enabling demo authentication against enterprise services.
+
+Provide local development instructions and compatible container or deployment configurations.
+
+If Google AI Studio cannot execute the full distributed infrastructure, implement and verify the supported local components and clearly document the remaining deployment requirements.
+
+Do not claim that untested containers or deployment manifests are operational.
+
+---
+
+## 32. Documentation
+
+Update the existing README.
+
+Create or consolidate:
+
+```text
+docs/demo/
+├── overview.md
+├── demo-architecture.md
+├── demo-security.md
+├── personas-and-permissions.md
+├── synthetic-data-model.md
+├── dataset-generator.md
+├── scenario-library.md
+├── mock-integrations.md
+├── demo-ai-adapter.md
+├── guided-tours.md
+├── deployment-guide.md
+├── testing-guide.md
+├── page-coverage-matrix.md
+├── troubleshooting.md
+└── presentation-guide.md
+```
+
+Include:
+
+- How to launch the demo.
+- How to access every persona.
+- How to demonstrate the complete request lifecycle.
+- How to demonstrate Application Intelligence.
+- How to simulate integration failures.
+- How to reset the demo.
+- How to generate additional data.
+- How to deploy a dedicated demo environment.
+- Security boundaries.
+- Known limitations.
+
+Provide a recommended leadership presentation script.
+
+---
+
+## 33. Implementation Sequence
+
+Implement incrementally.
+
+### Phase 1 — Discovery
+
+- Audit existing demo functionality.
+- Inventory routes and roles.
+- Identify data requirements.
+- Define isolation architecture.
+- Establish the coverage matrix.
+
+### Phase 2 — Demo Foundation
+
+- Create isolated runtime configuration.
+- Implement automatic demo sessions.
+- Implement synthetic identities.
+- Implement sandbox ownership.
+- Implement persona switching.
+
+### Phase 3 — Data Foundation
+
+- Create deterministic seed generator.
+- Populate application portfolio.
+- Populate engineering requests.
+- Populate historical data.
+- Populate every applicable page.
+
+### Phase 4 — Integration Simulation
+
+- Implement mock Jira.
+- Implement mock Confluence.
+- Implement deterministic AI adapter.
+- Implement mock notifications.
+- Implement source permissions.
+
+### Phase 5 — Interactive Workflows
+
+- Implement complete intake lifecycle.
+- Verify cross-persona data consistency.
+- Execute actual intelligence workflows.
+- Implement scenario switching.
+- Implement demo scheduling.
+
+### Phase 6 — Experience Enhancement
+
+- Implement demo control centre.
+- Implement guided tours.
+- Implement presentation mode.
+- Implement sample intake autofill.
+- Improve visual storytelling.
+
+### Phase 7 — Security and Quality
+
+- Verify isolation.
+- Verify authorization.
+- Verify resource limits.
+- Perform functional testing.
+- Perform security testing.
+- Perform performance testing.
+- Perform resilience testing.
+
+### Phase 8 — Documentation and Readiness
+
+- Complete documentation.
+- Complete coverage report.
+- Verify deployment configuration.
+- Provide leadership demonstration guide.
+
+Do not remove existing working functionality during implementation.
+
+---
+
+## 34. Final Acceptance Criteria
+
+The implementation is complete only when:
+
+- A visitor can open the demo without login or registration.
+- Every implemented user type is available.
+- Personas can be switched without logout.
+- Every applicable page contains meaningful demo data.
+- Public intake submission works.
+- New requests appear in reviewer workspaces.
+- Assignments appear in team member workspaces.
+- Application Intelligence executes using mock integrations.
+- Architecture diagrams contain consistent application relationships.
+- Jira and Confluence evidence is inspectable.
+- AI responses are clearly identified as simulated.
+- Dashboard metrics reflect actual sandbox records.
+- Administrative operations work within the sandbox.
+- Scenario switching works.
+- Guided tours work.
+- Demo reset works.
+- Different visitors cannot access each other's data.
+- Demo identities cannot access enterprise services.
+- Production authentication remains unchanged.
+- No real external integration is required.
+- No real notifications are sent.
+- Automated tests verify critical workflows.
+- Documentation accurately reflects implemented capabilities.
+
+---
+
+## 35. Strict Prohibitions
+
+Do not:
+
+- Disable authentication globally.
+- Disable backend authorization.
+- Implement demo access through a production authentication bypass.
+- Mix demo and production data.
+- Expose real enterprise information.
+- Use actual employee records.
+- Store real credentials in demo configuration.
+- Allow arbitrary outbound integration connections.
+- Send real notifications.
+- Create static dashboards disconnected from backend data.
+- Fake successful business operations.
+- Fake pipeline execution.
+- Fabricate test results.
+- Fabricate integration connectivity.
+- Present simulated AI output as live model output.
+- Present synthetic metrics as actual production measurements.
+- Create unsupported personas without defined permissions.
+- Maintain an unnecessary duplicate application.
+- Introduce unnecessary infrastructure.
+- Remove existing enterprise functionality.
+- Deploy publicly without explicit approval.
+
+---
+
+## 36. Final Implementation Report
+
+After implementation, provide:
+
+1. Existing demo functionality discovered.
+2. Implemented demo architecture.
+3. Supported personas.
+4. Login-free access mechanism.
+5. Sandbox isolation approach.
+6. Synthetic dataset summary.
+7. Page-by-page coverage.
+8. Interactive workflows.
+9. Mock integrations.
+10. AI pipeline implementation.
+11. Scenario library.
+12. Guided tours.
+13. Presentation mode.
+14. Security controls.
+15. Performance results.
+16. Automated test results.
+17. Files created and modified.
+18. Dependencies introduced.
+19. Deployment instructions.
+20. Known limitations.
+21. Remaining work.
+
+Classify capabilities as:
+
+- Implemented and verified.
+- Implemented but unverified.
+- Partially implemented.
+- Blocked by environment.
+- Requires infrastructure.
+- Proposed future enhancement.
+
+Clearly distinguish actual implementation results from proposed functionality.
+
+---
+
+## 37. Final Execution Instruction
+
+Do not stop after producing a design document, mockup, implementation plan or static demonstration page.
+
+Implement Veritas Experience Lab within the existing application.
+
+The final demo must be:
+
+- Login-free.
+- Interactive.
+- Visually compelling.
+- Realistic.
+- Secure.
+- Isolated.
+- Resettable.
+- Consistent.
+- Observable.
+- Suitable for leadership demonstrations.
+- Suitable for engineering demonstrations.
+- Reusable for automated testing.
+
+The guiding principle is:
+
+**Every page should tell a story. Every persona should have a purpose. Every interaction should demonstrate real application functionality. Every AI insight should have synthetic supporting evidence.**
+
+Make Veritas Experience Lab a showcase of the complete engineering intelligence platform rather than a collection of sample screens.

@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: Veritas Architecture 3.0 API Contracts
+  version: 3.0.0-alpha
+  description: >
+    Boundary contracts for the Public Intake BFF (/api/public/v1) and
+    Internal Operations BFF (/api/internal/v1). Legacy /api/* routes remain
+    supported during the Strangler Fig migration.
+servers:
+  - url: /
+    description: Current gateway / monolith origin
+paths:
+  /health/live:
+    get:
+      summary: Process liveness probe
+      responses:
+        '200':
+          description: Process is alive
+  /health/ready:
+    get:
+      summary: Readiness probe including persistence check
+      responses:
+        '200':
+          description: Service ready to accept traffic
+        '503':
+          description: Dependency unavailable
+  /health/startup:
+    get:
+      summary: Startup initialization probe
+      responses:
+        '200':
+          description: Initialization completed
+        '503':
+          description: Still starting
+  /api/public/v1/intake/config:
+    get:
+      summary: Fetch public intake configuration, enabled tracks, and visible questions
+      responses:
+        '200':
+          description: Public configuration payload (no internal metadata)
+        '429':
+          $ref: '#/components/responses/Problem'
+  /api/public/v1/intake/follow-ups:
+    post:
+      summary: Generate optional AI follow-up questions for public intake
+      responses:
+        '200':
+          description: Follow-up questions (or explicit sample fallback notice)
+        '400':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
+  /api/public/v1/intake/requests:
+    post:
+      summary: Submit an anonymous public intake request (supports Idempotency-Key header)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      responses:
+        '200':
+          description: Replayed receipt for matching Idempotency-Key
+        '201':
+          description: Request created and queued for reviewer triage
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          $ref: '#/components/responses/Problem'
+  /api/internal/v1/workspace/summary:
+    get:
+      summary: Role-scoped BFF summary for authenticated internal workspace dashboards
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Aggregated workspace summary scoped to the authenticated user role
+        '401':
+          $ref: '#/components/responses/Problem'
+  /api/internal/v1/intelligence/overview:
+    get:
+      summary: Aggregated Application Intelligence registry, pipeline health, and adapter status
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Role-scoped intelligence overview
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/internal/v1/architecture/topology:
+    get:
+      summary: Current-state service boundary and dependency metadata (admin/reviewer only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Runtime topology descriptor
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Problem:
+      description: RFC 9457 Problem Details error response
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status, detail]
+            properties:
+              type: { type: string }
+              title: { type: string }
+              status: { type: integer }
+              detail: { type: string }
+              error: { type: string }
+              instance: { type: string }
+              correlationId: { type: string }
+              traceId: { type: string }

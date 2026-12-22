@@ -1,5 +1,7 @@
 # 01 — Product Overview
 
+> **Current Snapshot (`2026-12-22`):** Veritas NFT supports **6 testing & engineering tracks** (`e2e`, `performance`, `resilience`, `security`, `cadf`, `client_implementation`), **103 dynamic intake questions**, modular Admin pages, custom SVG visual assets, **Veritas Experience Lab** (`/demo`), and the **Architecture 4.0 Python-native backend**. See [README.md](../../README.md) for verified counts and benchmarks.
+
 **Last Reviewed:** 2026-12-22  
 **Documentation Scope:** Executive and product-level overview of Veritas NFT, target users, testing tracks, value proposition, and current delivery status.
 

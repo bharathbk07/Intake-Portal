@@ -27,8 +27,14 @@ import {
   describeCondition,
   getEligibleParentQuestions,
 } from '../../utils/branching';
-import { AdminFormTracksStrip } from './AdminFormTracksStrip';
 import { BranchingMap } from '../intake/BranchingMap';
+import { getTrackVisual } from '../ui/veritasAssets';
+import { VeritasAssetImage } from '../ui/VeritasPrimitives';
+import {
+  getQuestionTypeIcon,
+  getTrackAccent,
+  getTrackIcon,
+} from '../ui/VisualHelpers';
 
 interface AdminFormBuilderProps {
   questions: IntakeQuestion[];
@@ -37,26 +43,6 @@ interface AdminFormBuilderProps {
   onUpdateQuestion: (q: IntakeQuestion) => Promise<void> | void;
   onDeleteQuestion: (id: string) => Promise<void> | void;
   onReorderQuestions: (orderedIds: string[]) => Promise<void> | void;
-  onCreateTrack?: (track: {
-    id: string;
-    label: string;
-    shortLabel: string;
-    description: string;
-    isPrimary: boolean;
-    enabled: boolean;
-  }) => Promise<void>;
-  onUpdateTrack?: (
-    id: string,
-    track: {
-      label: string;
-      shortLabel: string;
-      description: string;
-      isPrimary: boolean;
-      enabled: boolean;
-      order?: number;
-    },
-  ) => Promise<void>;
-  onDeleteTrack?: (id: string) => Promise<void>;
   onPreviewForm: (track?: TestCategory) => void;
 }
 
@@ -77,9 +63,6 @@ export function AdminFormBuilder({
   onUpdateQuestion,
   onDeleteQuestion,
   onReorderQuestions,
-  onCreateTrack,
-  onUpdateTrack,
-  onDeleteTrack,
   onPreviewForm,
 }: AdminFormBuilderProps) {
   const orderedTracks = useMemo(() => resolveTracks(tracks), [tracks]);
@@ -733,16 +716,67 @@ export function AdminFormBuilder({
       )}
 
       {builderView === 'list' && (
-        <AdminFormTracksStrip
-          tracks={orderedTracks}
-          trackSummary={trackSummary}
-          scopeFilter={scopeFilter}
-          onSelectScope={setScopeFilter}
-          onCreateTrack={onCreateTrack}
-          onUpdateTrack={onUpdateTrack}
-          onDeleteTrack={onDeleteTrack}
-          onOpenEditor={closeEditor}
-        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          {trackSummary.map((item) => {
+            const active = scopeFilter === item.id;
+            const isGlobal = item.id === 'all';
+            const TrackIcon = getTrackIcon(item.id, item.label);
+            const accent = isGlobal ? '#475569' : getTrackAccent(item.id, item.label);
+            const activePct =
+              item.total > 0 ? Math.round((item.active / item.total) * 100) : 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setScopeFilter(active ? 'all_view' : item.id)}
+                className={`overflow-hidden rounded-xl border text-left transition-colors ${
+                  active
+                    ? 'border-[#1D4ED8] bg-[#EFF6FF]/60 ring-1 ring-[#1D4ED8]/20 dark:border-[#60A5FA] dark:bg-[#172554]/35'
+                    : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1] dark:border-[#1E293B] dark:bg-[#0F172A] dark:hover:border-[#475569]'
+                }`}
+              >
+                <div className="relative h-12 w-full overflow-hidden border-b border-[#E2E8F0] bg-[#F4F7FC] dark:border-[#1E293B] dark:bg-[#111C33]">
+                  <VeritasAssetImage
+                    src={
+                      isGlobal
+                        ? getTrackVisual('default', 'global')
+                        : getTrackVisual(item.id, item.label)
+                    }
+                    alt={item.label}
+                    className="h-full w-full object-cover dark:opacity-85"
+                  />
+                </div>
+                <div className="px-3.5 py-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <TrackIcon
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{ color: accent }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2 font-mono text-xs text-[#334155] dark:text-[#CBD5E1] tabular-nums">
+                    <span>
+                      {item.active}/{item.total} active
+                    </span>
+                    <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                      {activePct}%
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9] dark:bg-[#1E293B]">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{ width: `${activePct}%`, backgroundColor: accent }}
+                    />
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                    {item.required} req · {item.branches} conditional
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {builderView === 'branching' ? (
@@ -803,7 +837,7 @@ export function AdminFormBuilder({
               return (
                 <div
                   key={q.id}
-                  className={`flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] ${
+                  className={`flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/45 ${
                     !q.isVisible ? 'opacity-60' : ''
                   }`}
                 >
@@ -813,11 +847,35 @@ export function AdminFormBuilder({
                         #{globalIdx + 1}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{trackLabel}</span>
+                      {(() => {
+                        const RowTrackIcon = getTrackIcon(q.categoryScope, trackLabel);
+                        const accent =
+                          q.categoryScope === 'all'
+                            ? '#64748B'
+                            : getTrackAccent(q.categoryScope, trackLabel);
+                        return (
+                          <span className="inline-flex items-center gap-1">
+                            <RowTrackIcon
+                              className="h-3 w-3 shrink-0"
+                              style={{ color: accent }}
+                              aria-hidden="true"
+                            />
+                            <span>{trackLabel}</span>
+                          </span>
+                        );
+                      })()}
                       <span aria-hidden="true">·</span>
                       <span>{SECTION_LABELS[q.section]}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="capitalize">{q.type}</span>
+                      {(() => {
+                        const TypeIcon = getQuestionTypeIcon(q.type);
+                        return (
+                          <span className="inline-flex items-center gap-1 capitalize">
+                            <TypeIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>{q.type}</span>
+                          </span>
+                        );
+                      })()}
                       <span aria-hidden="true">·</span>
                       <span className={q.required ? 'font-medium text-[#B45309] dark:text-[#FCD34D]' : ''}>
                         {q.required ? 'Required' : 'Optional'}

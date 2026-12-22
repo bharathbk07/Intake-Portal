@@ -1,0 +1,39 @@
+name: Veritas Architecture 4.0 — Python CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python-quality-and-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies (if lock present)
+        run: uv pip install ruff mypy pytest httpx bandit pip-audit
+      - name: Ruff lint & format check
+        run: ruff check packages/python gateways services demo python_runtime tests/python
+      - name: Python unit, security & HTTP isolation suite
+        run: python -m unittest tests/python/test_arch4.py -v
+      - name: Bandit security scan
+        run: bandit -r packages/python gateways services demo python_runtime -ll
+      - name: SQLite -> PostgreSQL dry-run schema inspection
+        run: python migrations/postgres/migrate_sqlite_to_pg.py
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build

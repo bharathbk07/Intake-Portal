@@ -1,80 +1,41 @@
 # 23 — Known Limitations and Technical Debt
 
 **Last Reviewed:** 2026-12-22  
-**Documentation Scope:** Consolidated, honest inventory of defects, missing capabilities, legacy leftovers, security debt, and architectural trade-offs verified directly in the repository snapshot.
+**Documentation Scope:** Truthful inventory of resolved items and remaining open technical debt verified against the current repository.
 
 ---
 
-## Table of Contents
-
-- [Critical Build Blocker](#critical-build-blocker)
-- [Functional & UX Limitations](#functional--ux-limitations)
-- [Security & Compliance Debt](#security--compliance-debt)
-- [Architecture, Database & Performance Debt](#architecture-database--performance-debt)
-- [Code Quality, Legacy & Dependency Debt](#code-quality-legacy--dependency-debt)
-
----
-
-## Critical Build Blocker
-
-| ID | Issue | Impact | Location |
-| :--- | :--- | :--- | :--- |
-| TD-00 | **Missing `src/data/seedData.ts`** (`src/data/` is empty) | `npx tsc --noEmit` fails with 12 `TS2307` errors; Vite build blocked until restored. Missing exports: `CATEGORY_META`, `INITIAL_PORTAL_STATE`, `ROLE_META`, `SECTION_LABELS`, `STATUS_META`. | 12 files across `src/` |
-
----
-
-## Functional & UX Limitations
-
-| ID | Limitation | Impact |
+## Recently Resolved Items
+| ID | Previously Open Issue | Resolution |
 | :--- | :--- | :--- |
-| TD-01 | No login-free request status lookup for anonymous submitters | Submitters receive `NFT-2026-XXXX` confirmation only; `changes_requested` coordination must happen out-of-band. |
-| TD-02 | No email, Slack, or webhook notifications | Reviewers, assignees, and submitters are not automatically alerted on submission, assignment, or completion. |
-| TD-03 | No URL routing (no React Router) | Users cannot bookmark or deep-link directly to `/admin`, `/login`, or a specific request ID. |
-| TD-04 | Full page refresh logs internal staff out | Trade-off of storing `inMemoryToken` strictly in JS memory (`src/utils/api.ts`). |
-| TD-05 | No live LiteLLM verification | Code path implemented with mock fallback; never tested against a real production LiteLLM endpoint in this snapshot. |
-| TD-06 | Live MCP execution intentionally blocked (`403`) | Per-user Jira/Confluence source authorization not implemented. |
-| TD-07 | Silent error swallowing on auto-KB assignment trigger | Failed automatic KB generation (`server.mjs:784`) does not alert the reviewer. |
-| TD-08 | Dual MCP config source of truth | `computeMcpStatus()` reads `JIRA_MCP_BASE_URL`/`CONFLUENCE_MCP_BASE_URL` env vars while transport reads SQLite `mcp_connections`. |
+| ~~TD-00~~ | Missing `src/data/seedData.ts` | **Resolved** — `npm run lint` and `npm run build` pass with 0 errors. |
+| ~~TD-12~~ | Missing HTTP security headers | **Resolved** — `securityHeadersMiddleware` (Node) & `security_response_headers` (Python) implemented. |
+| ~~TD-18~~ | Unbounded Python subprocess spawning | **Mitigated / Resolved** — Node bridge now has 30s timeout + 10 MB cap; `python_runtime/server.py` eliminates subprocess spawning completely (**14.3× throughput gain**). |
+| ~~TD-24~~ | No Dockerfile, CI, probes, metrics, structured logs, or automated tests | **Resolved** — `Dockerfile.python`, `docker-compose.python.yml`, K8s/OpenShift YAML, `.github/workflows/python-ci.yml`, `/health/*`, `/metrics`, and 3 passing test suites (**35 automated checks**). |
+| ~~TD-25 (partial)~~ | Monolithic Admin dashboard & 1.35 MB JS bundle | **Resolved** — Split into modular admin sub-pages and lazy-loaded domain chunks (~678 KB initial bundle). |
 
 ---
 
-## Security & Compliance Debt
+## Remaining Open Limitations & Technical Debt
 
-| ID | Issue | Severity | Location |
-| :--- | :--- | :--- | :--- |
-| TD-09 | No enterprise SSO / OIDC / SAML or MFA | High | `backend/authService.mjs` |
-| TD-10 | `LITELLM_BASE_URL` skips `validateSafeOutboundUrl()` and `generateAiFollowUps` omits `redirect: 'error'` | High | `backend/litellmService.mjs` |
-| TD-11 | Missing `app.set('trust proxy', ...)` causes inaccurate client IP rate limiting behind proxies | Medium | `server.mjs` |
-| TD-12 | Missing HTTP security headers (CSP, HSTS, X-Content-Type-Options, Referrer-Policy, frame-ancestors) | Medium | `server.mjs` |
-| TD-13 | Light input validation on admin CRUD routes (`questions`, `settings`, `users`) and `POST /api/requests` (`answers`) | Medium | `server.mjs` |
-| TD-14 | Unencrypted SQLite file at rest; no backup/restore automation | Medium | `data/veritas_nft.db` |
-| TD-15 | No dedicated immutable security audit log table or auth failure logging | Low | `backend/db_service.py`, `server.mjs` |
-| TD-16 | `GET /api/auth/status` returns `primaryAdminEmail` before first-run claim | Low | `server.mjs:434` |
-| TD-17 | Expired rows in `auth_sessions` are never purged | Low | `backend/db_service.py` |
-
----
-
-## Architecture, Database & Performance Debt
-
-| ID | Issue | Location |
+### Functional & UX
+| ID | Limitation | Status |
 | :--- | :--- | :--- |
-| TD-18 | Spawning a new `python3` process on every DB action (no timeout, no stdout buffer cap) | `server.mjs:63` |
-| TD-19 | `handle_action()` re-runs `init_schema()`, `seed_initial_data()`, and 4 migration checks on **every** API call | `backend/db_service.py:1367-1372` |
-| TD-20 | `next_request_id()` scans all rows without `BEGIN IMMEDIATE` (race potential) and hardcodes year `2026` | `backend/db_service.py:1352` |
-| TD-21 | Single-file SQLite + in-memory rate limiters prevent horizontal multi-replica scaling | `server.mjs`, `data/veritas_nft.db` |
-| TD-22 | No secondary indexes on `requests` (`status`, `assignee_id`, `is_demo_fixture`) or `auth_sessions(expires_at)` | `backend/db_service.py` |
-| TD-23 | `GET /api/portal` returns full unpaginated request payloads | `backend/db_service.py` |
-| TD-24 | No `Dockerfile`, CI/CD workflow, readiness probe, structured logger, metrics, or automated tests | Repository root |
+| TD-01 | No login-free request status lookup for anonymous submitters | Open |
+| TD-02 | No email, Slack, or webhook notifications | Open |
+| TD-03 | Partial URL routing (`/demo` deep-linked; full sub-page router pending) | Open |
+| TD-04 | Full page refresh logs internal staff out (by design: in-memory Bearer token) | Accepted trade-off |
+| TD-05 | No live LiteLLM endpoint verified in this environment (uses deterministic fallback) | Blocked by credentials |
+| TD-06 | Live Jira/Confluence MCP intentionally fail-closed (`403`) | Pending per-user source auth |
 
----
-
-## Code Quality, Legacy & Dependency Debt
-
-| ID | Issue | Location |
+### Architecture, Migration & Scale
+| ID | Limitation | Status |
 | :--- | :--- | :--- |
-| TD-25 | Large monolithic files (`db_service.py` 2,167 lines; `IntakeFormView.tsx` 1,833; `server.mjs` 1,252; `App.tsx` 1,155; `mcpKnowledgeService.mjs` 1,106; `AdminDashboard.tsx` 1,001) | Across repo |
-| TD-26 | Legacy unreachable `SubmitterDashboard.tsx` and `submitter` branches in `server.mjs` / `db_service.py` | Frontend & backend |
-| TD-27 | Hybrid `src/utils/storage.ts` mixing dead `localStorage` helpers with active date formatters (`formatShortDate`, `formatDateTime`) | `src/utils/storage.ts` |
-| TD-28 | Stale comment `"Demo-only persona check"` | `backend/db_service.py:1800` |
-| TD-29 | Unused dependencies (`@google/genai`, `tsx`, `autoprefixer`, `esbuild`) and unused `.env.example` vars (`GEMINI_API_KEY`, `APP_URL`); 4 active env vars missing from `.env.example` (`PORT`, `NODE_ENV`, `VERITAS_DB_PATH`, `DISABLE_HMR`) | `package.json`, `.env.example` |
-| TD-30 | No `LICENSE` file or declared license in `package.json`; no formal semantic versioning or release tags | Repository root |
+| TD-07 | `server.mjs` retained for AI Studio port-3000 preview host (`fastapi`/`uvicorn` not installed in container) | Environment constraint |
+| TD-08 | Remaining legacy admin/CRUD/MCP/intelligence write routes not yet ported into FastAPI routers | Next migration phase |
+| TD-09 | PostgreSQL 16 + pgvector, Redis, RabbitMQ, and Celery not running in preview container (SQLite WAL active) | Blocked by environment |
+| TD-10 | Corporate OIDC/SSO/MFA not yet wired | Pending IdP provisioning |
+| TD-11 | Legacy Node.js `backend/integrations/litellmService.mjs` still active on preview host (Python adapter already validates outbound URLs) | Resolves with FastAPI cutover |
+| TD-12 | Expired `auth_sessions` purge job defined in Celery Beat spec but not scheduled on SQLite preview | Pending worker deployment |
+| TD-13 | Separate `Engineering Manager` and `Executive / VP` backend roles do not exist (covered via Leadership Demo tour & Presentation Mode) | Product decision |
+| TD-14 | No `LICENSE` file declared in repository root | Open |

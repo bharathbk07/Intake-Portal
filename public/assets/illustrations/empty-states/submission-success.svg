@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="ss-bg" x1="20" y1="20" x2="180" y2="140" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EFF6FF"/>
+      <stop offset="1" stop-color="#F0FDFA"/>
+    </linearGradient>
+    <linearGradient id="ss-ring" x1="60" y1="40" x2="140" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0D9488"/>
+      <stop offset="1" stop-color="#16A34A"/>
+    </linearGradient>
+  </defs>
+  <rect x="28" y="24" width="144" height="112" rx="18" fill="url(#ss-bg)" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="48" y="102" width="104" height="8" rx="4" fill="#E2E8F0"/>
+  <rect x="64" y="116" width="72" height="6" rx="3" fill="#CBD5E1" fill-opacity="0.7"/>
+  <circle cx="100" cy="68" r="28" fill="#FFFFFF" stroke="url(#ss-ring)" stroke-width="2.5"/>
+  <path d="M88 68.5L96.5 77L113 59" stroke="#16A34A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="152" cy="40" r="4" fill="#2563EB" fill-opacity="0.5"/>
+  <circle cx="48" cy="44" r="3" fill="#7C3AED" fill-opacity="0.45"/>
+</svg>

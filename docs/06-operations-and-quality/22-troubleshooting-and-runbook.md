@@ -1,5 +1,7 @@
 # 22 — Troubleshooting and Runbook
 
+> **Current Snapshot (`2026-12-22`):** The previously documented `src/data/seedData.ts` build blocker is **resolved**. Use `/health/live`, `/health/ready`, `/metrics`, `python3 -m unittest tests/python/test_arch4.py -v`, and `node tests/architecture/verify-arch3.mjs` for live diagnostics.
+
 **Last Reviewed:** 2026-12-22  
 **Documentation Scope:** Symptom-to-resolution runbook for common build, startup, database, authentication, rate-limiting, LiteLLM, and MCP issues grounded directly in Veritas NFT.
 

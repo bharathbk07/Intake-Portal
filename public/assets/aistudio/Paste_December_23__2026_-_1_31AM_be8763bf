@@ -1,0 +1,2330 @@
+# Veritas NFT — Enterprise Architecture Transformation
+
+## 1. Role and Mission
+
+Act as a Principal Enterprise Architect, Cloud-Native Solutions Architect, Distributed Systems Engineer, Senior Full-Stack Engineer, DevSecOps Architect, Performance Engineer, Site Reliability Engineer and AI Platform Architect.
+
+Transform the existing Veritas NFT application from its current monolithic architecture into a modular, independently deployable, secure, scalable and observable enterprise engineering platform.
+
+The target architecture must incorporate:
+
+- Domain-driven microservices.
+- Domain-based micro-frontends.
+- Reverse proxy and ingress.
+- API gateway.
+- Backend for Frontend (BFF).
+- Zero Trust security.
+- Event-driven architecture.
+- Asynchronous processing.
+- Independent service scaling.
+- Domain-owned databases.
+- Durable AI workflow orchestration.
+- Distributed observability.
+- Containerized deployments.
+- Kubernetes and OpenShift compatibility.
+- Automated functional and non-functional quality gates.
+
+This initiative shall be called:
+
+**Veritas Architecture 3.0 — Cloud-Native Engineering Intelligence Platform**
+
+The objective is not merely to split the existing codebase into multiple folders or services.
+
+The objective is to create genuine architectural boundaries that improve:
+
+1. Functional correctness.
+2. Security.
+3. Performance.
+4. Scalability.
+5. Availability.
+6. Resilience.
+7. Maintainability.
+8. Deployment independence.
+9. Operational visibility.
+10. AI processing reliability.
+11. Developer productivity.
+12. Infrastructure efficiency.
+
+Preserve the existing Veritas Experience 2.0 user interface, visual assets, design system and user workflows.
+
+This is primarily an architectural transformation, not another UI redesign.
+
+---
+
+# 2. Mandatory Current-State Source-Code Audit
+
+Before making architectural changes, inspect the entire current repository.
+
+Do not rely exclusively on existing README files, architecture documents or previous implementation reports.
+
+Inspect actual source code, configurations, dependencies, database schemas, API routes, authentication mechanisms, frontend components and deployment configurations.
+
+Identify and document:
+
+## 2.1 Frontend
+
+- Application entry points.
+- React component hierarchy.
+- Routing architecture.
+- Public intake workflows.
+- Internal authenticated workflows.
+- Reviewer workspace.
+- Team member workspace.
+- Administrator workspace.
+- Application Intelligence.
+- Shared design system.
+- State management.
+- API clients.
+- Authentication state.
+- Browser storage.
+- Shared dependencies.
+- Frontend bundle composition.
+- Cross-module coupling.
+- Existing visual assets.
+
+## 2.2 Backend
+
+- Server entry points.
+- API routes.
+- Middleware.
+- Authentication.
+- Authorization.
+- Business logic.
+- Database access.
+- Python subprocess dependencies, if present.
+- Background jobs.
+- AI integrations.
+- MCP integrations.
+- Jira and Confluence connectors.
+- Application Intelligence processing.
+- Scheduling.
+- Error handling.
+- Logging.
+- Rate limiting.
+- Configuration management.
+- Security controls.
+
+## 2.3 Data Architecture
+
+- Database engines.
+- Tables and relationships.
+- Foreign keys.
+- Transactions.
+- Shared data dependencies.
+- Data ownership.
+- Knowledge storage.
+- Embedding storage.
+- Source document storage.
+- User and permission metadata.
+- Audit records.
+- Job execution records.
+
+## 2.4 Dependency Analysis
+
+Identify:
+
+- Circular dependencies.
+- Shared business logic.
+- Tight coupling.
+- Single points of failure.
+- Blocking operations.
+- Synchronous external calls.
+- Resource-intensive operations.
+- Shared database access.
+- Security trust assumptions.
+- Scaling bottlenecks.
+- Duplicate implementations.
+- Unnecessary dependencies.
+- Potential memory leaks.
+- Missing timeouts.
+- Missing retry controls.
+- Missing observability.
+
+Produce:
+
+- Current-state architecture diagram.
+- Component dependency diagram.
+- API inventory.
+- Database ownership inventory.
+- Functional domain inventory.
+- Security threat assessment.
+- Performance bottleneck assessment.
+- Migration risk register.
+- Proposed service boundaries.
+- Current-to-target migration mapping.
+
+Classify findings as verified, inferred or requiring further investigation.
+
+Do not invent weaknesses without supporting evidence.
+
+---
+
+# 3. Architecture Principles
+
+Follow these principles throughout implementation.
+
+## 3.1 Domain-Driven Design
+
+Define service boundaries around business capabilities rather than technical layers.
+
+Use bounded contexts, explicit ownership and well-defined contracts.
+
+Do not create one microservice per database table, API endpoint or UI page.
+
+## 3.2 Loose Coupling
+
+Services must communicate through documented APIs or events.
+
+Avoid:
+
+- Shared mutable business state.
+- Cross-service database queries.
+- Circular service dependencies.
+- Shared internal business logic.
+- Long synchronous dependency chains.
+- Distributed monolith architecture.
+
+## 3.3 Independent Deployment
+
+Each extracted service must support:
+
+- Independent build.
+- Independent testing.
+- Independent versioning.
+- Independent deployment.
+- Independent configuration.
+- Independent health checks.
+- Independent scaling.
+- Independent rollback.
+
+A service is not considered independently deployable merely because its code resides in a separate directory.
+
+## 3.4 Zero Trust
+
+Never trust a request simply because it originates from:
+
+- The corporate network.
+- The same Kubernetes cluster.
+- Another internal service.
+- The API gateway.
+- An authenticated browser.
+- A previously authorized background job.
+
+Authenticate identities, authorize resources and enforce least privilege at every relevant trust boundary.
+
+## 3.5 Performance by Design
+
+Do not assume microservices automatically improve performance.
+
+Measure network overhead, serialization, database access, dependency latency and operational costs.
+
+Avoid introducing infrastructure components without a clear architectural purpose.
+
+## 3.6 Incremental Migration
+
+Use the Strangler Fig migration pattern.
+
+Keep existing functionality operational while progressively replacing monolithic components.
+
+Do not perform an uncontrolled big-bang rewrite.
+
+---
+
+# 4. Target Architecture
+
+Implement the following logical architecture, adapting physical deployment boundaries to actual application requirements.
+
+```text
+                    EXTERNAL AND INTERNAL USERS
+                               |
+                      CDN / WAF / TLS
+                               |
+                    INGRESS / REVERSE PROXY
+                       /               \
+                      /                 \
+          FRONTEND APPLICATIONS      API GATEWAY
+                  |                       |
+       +----------+----------+     +------+------+
+       |          |          |     |             |
+    Public    Engineering  Admin Public BFF  Internal BFF
+    Intake     Workspace    Portal     |          |
+                  |                    +-----+----+
+          Application Intelligence          |
+                                             |
+                          ZERO TRUST SERVICE BOUNDARY
+                                             |
+        +----------------+-------------------+----------------+
+        |                |                   |                |
+    Core Business    Integration        Intelligence      AI Processing
+       Service         Service             Service           Service
+        |                |                   |                |
+        +----------------+-------------------+----------------+
+                                             |
+                                  EVENT BUS / JOB QUEUES
+                                             |
+                         DURABLE WORKERS AND SCHEDULERS
+                                             |
+        +----------------+-------------------+----------------+
+        |                |                   |                |
+    PostgreSQL         Redis             pgvector       Object Storage
+
+Cross-cutting capabilities:
+- Corporate identity provider
+- Workload identity and service authorization
+- Secrets management
+- OpenTelemetry
+- Audit logging
+- CI/CD and GitOps
+- Network security policies
+```
+
+Frontend assets should be served through the edge or ingress.
+
+Browser API requests should use approved gateway and BFF routes.
+
+Backend services must not be directly exposed to the public internet.
+
+Do not force static frontend assets through unnecessary API gateway hops.
+
+Do not introduce redundant reverse proxies if the deployment platform already provides the required ingress capabilities.
+
+---
+
+# 5. Backend Service Decomposition
+
+Define the following long-term logical service boundaries.
+
+| Service | Primary responsibility |
+|---|---|
+| Identity and Access | Corporate identity integration, roles and authorization policies |
+| Intake | Questionnaires, testing tracks, branching and submission |
+| Request and Workflow | Request lifecycle, assignments, engineering activities and milestones |
+| Application Registry | Canonical application identities, aliases and ownership |
+| Application Intelligence | Application knowledge, architecture, NFRs, risks and evidence |
+| Integration and Ingestion | Jira, Confluence, MCP, document discovery and synchronization |
+| AI Orchestration | LiteLLM, embeddings, extraction, synthesis and validation |
+| Notification | Approved notification delivery and retry handling |
+| Audit | Security and business activity audit records |
+
+These are logical service boundaries, not a requirement to immediately deploy nine separate services.
+
+## 5.1 Initial Physical Deployment
+
+Start with four independently deployable backend services.
+
+### Core Business Service
+
+Initially contain modular bounded contexts for:
+
+- Intake.
+- Questionnaire management.
+- Request management.
+- Assignment.
+- Application registry.
+- Administration.
+- Identity integration.
+- Authorization.
+- Business workflow.
+
+Maintain internal boundaries so individual domains can be extracted later.
+
+### Integration and Ingestion Service
+
+Responsible for:
+
+- Jira integration.
+- Confluence integration.
+- MCP connections.
+- Source discovery.
+- Source authorization.
+- Incremental synchronization.
+- Pagination.
+- Document retrieval.
+- Document normalization.
+- Deduplication.
+- Source version tracking.
+- Permission synchronization.
+- Source deletion handling.
+
+### Application Intelligence Service
+
+Responsible for:
+
+- Application knowledge profiles.
+- Architecture components.
+- Dependency relationships.
+- Business capabilities.
+- Critical transactions.
+- NFRs.
+- Historical testing.
+- Incidents.
+- Risks.
+- Recommendations.
+- Evidence.
+- Knowledge gaps.
+- Knowledge publication.
+- Knowledge version history.
+- Permission-aware retrieval.
+
+### AI Processing Service
+
+Responsible for:
+
+- LiteLLM integration.
+- Prompt management.
+- Model selection.
+- Embeddings.
+- Structured extraction.
+- Classification.
+- Cross-source correlation.
+- Evidence validation.
+- Citation verification.
+- AI evaluation.
+- Token consumption.
+- Model cost tracking.
+- AI execution metadata.
+
+AI processing must be independently scalable and isolated from normal user-facing API workloads.
+
+Do not introduce synchronous circular dependencies between these services.
+
+---
+
+# 6. Micro-Frontend Architecture
+
+Transform the existing React frontend into domain-based micro-frontends.
+
+Preserve the current visual identity and Experience 2.0 design system.
+
+## 6.1 Frontend Domains
+
+### Public Intake
+
+Own:
+
+- Public intake landing experience.
+- Testing track selection.
+- Questionnaire.
+- Conditional branching.
+- AI follow-up questions.
+- Review.
+- Submission confirmation.
+
+The public frontend must not include privileged internal data or unnecessary internal application code.
+
+### Engineering Workspace
+
+Own:
+
+- Reviewer dashboard.
+- Team member dashboard.
+- Request listing.
+- Request triage.
+- Request details.
+- Assignments.
+- Engineering activities.
+- Milestones.
+- Activity history.
+
+### Application Intelligence
+
+Own:
+
+- Application knowledge profiles.
+- Business understanding.
+- Architecture visualization.
+- Dependency mapping.
+- Technology stack.
+- APIs and integrations.
+- NFRs.
+- Historical testing.
+- Incidents.
+- Risks.
+- Knowledge gaps.
+- Source explorer.
+- Evidence visualization.
+
+### Administration
+
+Own:
+
+- User management.
+- Role configuration.
+- Questionnaire management.
+- Integration configuration.
+- LiteLLM configuration.
+- MCP configuration.
+- Application registry administration.
+- Intelligence control centre.
+- Pipeline monitoring.
+- System settings.
+
+## 6.2 Application Shell
+
+Create a lightweight internal application shell responsible for:
+
+- Navigation.
+- Routing.
+- Theme.
+- Session awareness.
+- User context.
+- Global search entry point.
+- Command palette.
+- Error boundaries.
+- Shared layout.
+- Micro-frontend composition.
+
+Keep the public intake application independently accessible.
+
+## 6.3 Shared Packages
+
+Create reusable packages for:
+
+- Design tokens.
+- UI components.
+- Iconography.
+- Visual assets.
+- Chart components.
+- Accessibility utilities.
+- API contracts.
+- API client utilities.
+- Authentication interfaces.
+- Telemetry utilities.
+- Shared TypeScript types.
+
+Do not place domain-specific business logic inside generic shared packages.
+
+## 6.4 Composition Strategy
+
+Initially implement route-based composition with independently buildable frontend applications.
+
+Evaluate runtime Module Federation only if independent runtime deployments provide measurable organizational or operational benefits.
+
+If Module Federation is introduced, implement:
+
+- Compatible shared dependency versions.
+- React singleton management.
+- Remote application error boundaries.
+- Trusted remote origins.
+- Versioned deployment manifests.
+- Cache invalidation.
+- Content Security Policy compatibility.
+- Remote loading failure handling.
+- Independent rollback.
+
+Do not allow arbitrary runtime JavaScript sources.
+
+## 6.5 Frontend Performance
+
+Implement:
+
+- Route-level code splitting.
+- Lazy-loaded micro-frontends.
+- Optimized static assets.
+- Shared dependency deduplication.
+- Controlled prefetching.
+- Efficient state management.
+- Request cancellation.
+- Authorization-aware caching.
+- Virtualized large lists.
+- Bounded graph rendering.
+- Minimal initial JavaScript payload.
+
+Avoid loading all micro-frontends during initial page load.
+
+Do not introduce unnecessary cross-micro-frontend global state.
+
+---
+
+# 7. Reverse Proxy and Ingress
+
+Implement an ingress layer suitable for local development and enterprise deployment.
+
+Evaluate:
+
+- Existing platform ingress.
+- OpenShift Router.
+- NGINX.
+- Envoy.
+- Kubernetes Gateway API-compatible implementations.
+
+Responsibilities:
+
+- TLS termination or approved TLS passthrough.
+- Host-based routing.
+- Path-based routing.
+- Static frontend routing.
+- Connection management.
+- Load balancing.
+- Request size limits.
+- Appropriate timeouts.
+- Secure response headers.
+- Request correlation.
+- Controlled upstream access.
+
+Separate public and internal routes.
+
+Suggested routing:
+
+```text
+/intake/*                 Public frontend
+/workspace/*              Engineering workspace
+/intelligence/*           Application Intelligence
+/admin/*                  Administration
+
+/api/public/v1/*          Public API gateway routes
+/api/internal/v1/*        Authenticated internal API routes
+```
+
+Preserve existing routes through compatibility adapters where required.
+
+Ensure internal service ports are not publicly accessible.
+
+---
+
+# 8. API Gateway Architecture
+
+Introduce a dedicated API gateway capability.
+
+Evaluate Kong, Envoy Gateway or an enterprise-approved equivalent.
+
+Reuse existing platform gateway capabilities where sufficient.
+
+The gateway must support:
+
+- API routing.
+- API versioning.
+- Authentication enforcement.
+- Token validation.
+- Audience and issuer validation.
+- Route-specific authorization policies.
+- Distributed rate limiting.
+- Request quotas.
+- Request size limits.
+- CORS policies.
+- Request schema validation where appropriate.
+- Correlation IDs.
+- Trace propagation.
+- Timeout policies.
+- Controlled retry policies.
+- Access logging.
+- API metrics.
+- Abuse protection.
+
+The gateway must not become a business logic monolith.
+
+Do not place questionnaire processing, request lifecycle rules or AI orchestration inside gateway plugins.
+
+Strip untrusted identity headers supplied by clients.
+
+Do not trust user identity headers unless they are generated and authenticated through approved infrastructure.
+
+Do not automatically retry non-idempotent requests.
+
+---
+
+# 9. Backend for Frontend
+
+Introduce two BFF boundaries where they provide meaningful security or API aggregation benefits.
+
+## Public BFF
+
+Responsibilities:
+
+- Public questionnaire configuration.
+- Testing track configuration.
+- Public AI follow-up requests.
+- Intake submission.
+- Response shaping.
+- Public rate-limit coordination.
+- Abuse prevention.
+
+It must not expose:
+
+- Internal request records.
+- User administration.
+- Application Intelligence.
+- Jira or Confluence content.
+- Internal pipeline details.
+- Internal application metadata.
+
+## Internal BFF
+
+Responsibilities:
+
+- Authenticated browser session handling.
+- UI-specific API aggregation.
+- Workspace summaries.
+- Application Intelligence summaries.
+- Authorized search.
+- Role-aware response shaping.
+
+Use parallel independent API calls where appropriate.
+
+Avoid unnecessary synchronous fan-out.
+
+The BFF must not bypass downstream service authorization.
+
+Keep browser authentication tokens out of localStorage where feasible.
+
+Use secure HttpOnly cookies, appropriate SameSite policies and CSRF protection for cookie-authenticated state-changing requests.
+
+---
+
+# 10. Zero Trust Security Architecture
+
+Implement security as a foundational architectural capability, not a final migration phase.
+
+## 10.1 Identity and Authentication
+
+Integrate with an enterprise-approved identity provider using:
+
+- OpenID Connect.
+- OAuth 2.0.
+- Authorization Code flow with PKCE where applicable.
+- Corporate SSO.
+- MFA policies enforced by the identity provider.
+- Short-lived access tokens.
+- Secure session management.
+
+Use an approved local development identity provider or isolated development authentication mechanism when enterprise SSO is unavailable.
+
+Never enable development authentication bypasses in production.
+
+Do not implement a custom identity provider when an approved enterprise identity platform is available.
+
+## 10.2 Authorization
+
+Implement layered authorization using:
+
+- Role-based access control.
+- Resource-level authorization.
+- Assignment-based authorization.
+- Application-level permissions.
+- Source-document permissions.
+- Attribute-based policies where justified.
+
+Enforce authorization on the server.
+
+Frontend visibility rules are not security controls.
+
+Every service must independently verify whether the caller is permitted to perform the requested operation.
+
+Evaluate OPA or equivalent centralized policy tooling only where it simplifies consistent enforcement.
+
+## 10.3 Service-to-Service Security
+
+Implement:
+
+- Unique workload identities.
+- Mutual TLS where supported.
+- Short-lived service credentials.
+- Service-specific audiences.
+- Least-privilege service permissions.
+- Authenticated service requests.
+- Controlled credential rotation.
+- Service authorization policies.
+
+Evaluate SPIFFE/SPIRE or platform-native workload identities.
+
+Do not use one shared static secret for all services.
+
+## 10.4 Network Security
+
+Implement default-deny network policies.
+
+Explicitly permit only required communication paths.
+
+Restrict:
+
+- Ingress-to-gateway communication.
+- Gateway-to-BFF communication.
+- BFF-to-service communication.
+- Approved service-to-service communication.
+- Service-to-database communication.
+- Worker-to-broker communication.
+- Integration-service outbound traffic.
+- AI-service access to approved model endpoints.
+
+Prevent unrestricted lateral movement.
+
+Restrict external egress to approved destinations.
+
+## 10.5 Service Mesh
+
+Evaluate Istio or OpenShift Service Mesh where operationally justified.
+
+Use it for:
+
+- Workload identity.
+- Mutual TLS.
+- Service authorization.
+- Traffic policies.
+- Service telemetry.
+- Controlled traffic shifting.
+
+Do not introduce a service mesh merely to satisfy an architecture diagram.
+
+If a service mesh is not introduced initially, implement equivalent required security controls through supported platform mechanisms.
+
+## 10.6 Secrets Management
+
+Use Vault, enterprise secrets management or approved Kubernetes secret integration.
+
+Protect:
+
+- Database credentials.
+- Jira credentials.
+- Confluence credentials.
+- MCP tokens.
+- LiteLLM API keys.
+- Identity provider credentials.
+- Broker credentials.
+- Object storage credentials.
+
+Do not commit secrets to source control.
+
+Do not include real secrets in sample configuration files, logs, screenshots or documentation.
+
+Implement rotation and revocation procedures.
+
+## 10.7 Application Security
+
+Implement and verify protection against:
+
+- Broken access control.
+- IDOR and BOLA.
+- SQL injection.
+- Cross-site scripting.
+- CSRF.
+- SSRF.
+- Request smuggling risks.
+- Path traversal.
+- Unsafe deserialization.
+- Mass assignment.
+- Credential abuse.
+- Session fixation.
+- Sensitive information disclosure.
+- Unrestricted resource consumption.
+- Malicious file uploads, where applicable.
+- Dependency vulnerabilities.
+
+Use OWASP ASVS and OWASP API Security Top 10 as security verification references.
+
+## 10.8 Public Intake Security
+
+Preserve the existing anonymous intake requirement.
+
+Apply:
+
+- Strict request validation.
+- Payload size limits.
+- Distributed rate limits.
+- Submission idempotency.
+- Honeypot or approved abuse detection.
+- AI consumption quotas.
+- Input sanitization.
+- Restricted response payloads.
+
+Anonymous users must not gain access to previously submitted requests or internal knowledge.
+
+---
+
+# 11. AI and Knowledge Security
+
+Treat Jira and Confluence documents as potentially untrusted input.
+
+Implement security throughout the complete intelligence lifecycle.
+
+## Source Authorization
+
+- Retrieve only approved source scopes.
+- Use least-privilege integration credentials.
+- Preserve source document permission metadata.
+- Synchronize permission changes.
+- Handle deleted and revoked documents.
+- Fail closed when authorization cannot be established.
+
+## Permission-Aware Retrieval
+
+Enforce permissions before source content is passed to an AI model.
+
+Do not retrieve unrestricted documents and rely solely on the LLM to hide sensitive information.
+
+Apply authorization to:
+
+- Full-text search.
+- Vector search.
+- Document chunks.
+- Source previews.
+- Embeddings retrieval.
+- Application summaries.
+- Architecture diagrams.
+- Knowledge graphs.
+- Cached responses.
+- AI recommendations.
+- Evidence citations.
+
+Derived facts must retain provenance and applicable access restrictions.
+
+Where a generated summary combines differently restricted sources, prevent disclosure of information derived from inaccessible sources.
+
+## Prompt Injection Protection
+
+- Treat retrieved content as data, not instructions.
+- Separate trusted system instructions from source content.
+- Restrict tool access.
+- Validate tool arguments.
+- Enforce read-only Jira and Confluence operations.
+- Prevent unauthorized external actions.
+- Validate structured model output.
+- Detect and handle suspicious retrieved instructions.
+
+## AI Data Protection
+
+- Use approved model providers.
+- Restrict outbound AI traffic.
+- Apply data classification policies.
+- Mask sensitive information where required.
+- Prevent secrets from entering prompts.
+- Enforce token and cost budgets.
+- Define prompt and response retention policies.
+- Avoid recording sensitive source content in telemetry.
+
+Do not enable real enterprise source ingestion until the source authorization model has been verified.
+
+---
+
+# 12. Database Architecture
+
+Migrate from the existing database architecture to PostgreSQL where the current implementation still uses SQLite.
+
+Inspect the actual schema before designing the migration.
+
+## 12.1 Domain-Owned Data
+
+Each independently deployed service must own its data.
+
+Initially, use a shared PostgreSQL infrastructure cluster with separate logical databases or strongly isolated schemas and service-specific credentials.
+
+Suggested ownership:
+
+| Domain | Data |
+|---|---|
+| Core Business | Questionnaires, submissions, requests, assignments, application registry |
+| Integration | Source metadata, permissions, document versions, sync checkpoints |
+| Intelligence | Knowledge profiles, facts, relationships, citations, publication history |
+| AI Processing | AI execution metadata, prompt versions, evaluation results |
+
+Do not allow services to directly read or modify another service's private tables.
+
+Use APIs, events or explicitly designed read models.
+
+## 12.2 Database Migration
+
+Implement a controlled migration process:
+
+1. Inventory existing schemas.
+2. Identify data types and constraints.
+3. Map tables to domain ownership.
+4. Create versioned PostgreSQL migrations.
+5. Create an idempotent data migration utility.
+6. Preserve existing identifiers.
+7. Preserve timestamps and relationships.
+8. Validate record counts.
+9. Validate referential integrity.
+10. Validate business-level data correctness.
+11. Test backup and restoration.
+12. Define cutover and rollback procedures.
+
+Do not delete or overwrite existing application data during development.
+
+Use isolated database copies for migration testing.
+
+Avoid uncontrolled dual writes.
+
+If temporary dual-write or change-data-capture mechanisms are required, document consistency guarantees and failure recovery.
+
+## 12.3 Database Performance
+
+Implement:
+
+- Connection pooling.
+- Appropriate indexes.
+- Query execution timeouts.
+- Pagination.
+- Efficient queries.
+- Transaction boundaries.
+- Optimistic concurrency where appropriate.
+- Deadlock handling.
+- Query performance monitoring.
+- Slow query analysis.
+
+Prevent N+1 query patterns.
+
+Remove subprocess-per-database-call patterns if present.
+
+## 12.4 Additional Storage
+
+Use:
+
+- PostgreSQL for transactional and structured knowledge data.
+- pgvector for vector retrieval.
+- PostgreSQL full-text search for initial hybrid retrieval.
+- Redis for distributed caching and rate limiting.
+- S3-compatible object storage for raw documents and large artifacts.
+
+Introduce OpenSearch, dedicated vector databases or graph databases only when measured requirements justify them.
+
+---
+
+# 13. Event-Driven Architecture
+
+Introduce a durable event broker.
+
+Use RabbitMQ initially unless enterprise standards or measured requirements justify another technology.
+
+## 13.1 Event Contracts
+
+Define versioned event schemas.
+
+Suggested domain events:
+
+- IntakeSubmitted.
+- RequestCreated.
+- RequestAssigned.
+- RequestStatusChanged.
+- ApplicationRegistered.
+- ApplicationIdentityResolved.
+- KnowledgeRefreshRequested.
+- SourceDiscoveryCompleted.
+- SourceDocumentRetrieved.
+- SourceDocumentUpdated.
+- SourceDocumentDeleted.
+- SourcePermissionChanged.
+- DocumentProcessingCompleted.
+- KnowledgeExtractionRequested.
+- KnowledgeExtractionCompleted.
+- EvidenceValidationCompleted.
+- KnowledgePublished.
+- KnowledgeRefreshFailed.
+- NotificationRequested.
+
+Derive actual event contracts from the implemented business domains.
+
+Every event should contain appropriate metadata:
+
+- Event ID.
+- Event type.
+- Schema version.
+- Timestamp.
+- Producer.
+- Correlation ID.
+- Causation ID.
+- Aggregate ID.
+- Trace context.
+- Minimal required payload.
+
+Avoid including sensitive documents, credentials or unnecessary personal information in event payloads.
+
+## 13.2 Reliable Event Publication
+
+Implement the transactional outbox pattern for business-critical events.
+
+A successful database transaction must not silently lose its associated event.
+
+Implement:
+
+- Durable queues.
+- Publisher confirmations.
+- Consumer acknowledgements.
+- Idempotent consumers.
+- Deduplication.
+- Bounded retries.
+- Exponential backoff with jitter.
+- Dead-letter queues.
+- Poison-message handling.
+- Controlled replay.
+- Consumer lag monitoring.
+
+Assume at-least-once delivery unless stronger guarantees are explicitly demonstrated.
+
+Do not claim exactly-once processing without evidence.
+
+## 13.3 Distributed Business Workflows
+
+Use explicit workflow state transitions.
+
+Use Saga or compensating-action patterns where a business operation spans multiple independently owned data stores.
+
+Avoid distributed transactions across all services.
+
+Define consistency expectations for each workflow.
+
+---
+
+# 14. Application Intelligence Pipeline
+
+Implement the previously designed Application Intelligence architecture as an independently scalable, durable asynchronous pipeline.
+
+## 14.1 Trigger Mechanisms
+
+Support:
+
+1. New intake submission.
+2. Daily scheduled incremental synchronization.
+3. Authorized manual refresh.
+4. Controlled retry of failed jobs.
+5. Source change events where supported.
+
+## 14.2 Intake Submission Flow
+
+```text
+Public user submits intake
+        |
+Public BFF
+        |
+Core Business Service
+        |
+Validate and persist submission
+        |
+Persist transactional outbox event
+        |
+Return request reference to user
+        |
+Asynchronous event publication
+        |
+Intelligence workflow begins
+```
+
+The intake submission must not wait for Jira, Confluence, embeddings or LLM processing.
+
+AI and integration failures must not prevent valid intake submission.
+
+## 14.3 Intelligence Workflow
+
+Implement the following stages:
+
+1. Resolve canonical application identity.
+2. Determine authorized source scope.
+3. Discover relevant Jira issues.
+4. Discover relevant Confluence pages.
+5. Retrieve source documents.
+6. Normalize and classify documents.
+7. Deduplicate content.
+8. Track source versions.
+9. Synchronize source permissions.
+10. Chunk documents.
+11. Generate embeddings.
+12. Build searchable indexes.
+13. Extract structured application facts.
+14. Correlate cross-source information.
+15. Identify architecture components.
+16. Identify application dependencies.
+17. Extract NFRs.
+18. Extract historical testing information.
+19. Identify risks and knowledge gaps.
+20. Generate evidence-backed recommendations.
+21. Validate structured output.
+22. Validate citations.
+23. Validate authorization.
+24. Publish versioned application knowledge.
+25. Update pipeline status.
+26. Notify authorized users where appropriate.
+
+## 14.4 Durable Workflow Execution
+
+Use a durable job execution mechanism with:
+
+- Persistent job state.
+- Stage checkpoints.
+- Worker leases.
+- Heartbeats.
+- Timeout handling.
+- Retry policies.
+- Job cancellation.
+- Crash recovery.
+- Partial failure handling.
+- Idempotent stages.
+- Per-application concurrency controls.
+
+Evaluate Temporal if the workflow complexity requires durable orchestration beyond the initial broker-based job system.
+
+Do not introduce multiple overlapping workflow engines.
+
+## 14.5 Incremental Synchronization
+
+Do not retrieve and process all documents every day.
+
+Use:
+
+- Source modification timestamps.
+- Document versions.
+- Content hashes.
+- Synchronization cursors.
+- Checkpoints.
+- Permission changes.
+- Deletion detection.
+
+Reprocess only affected content and dependent knowledge.
+
+Prevent multiple requests for the same application from triggering redundant full synchronization jobs.
+
+## 14.6 Knowledge Publication
+
+Publish validated knowledge atomically at the appropriate domain boundary.
+
+Maintain:
+
+- Current published version.
+- Historical versions.
+- Source provenance.
+- Evidence references.
+- Publication timestamp.
+- Source freshness.
+- Knowledge gaps.
+- Validation status.
+
+Preserve the last valid knowledge version during transient processing failures only when the underlying permissions remain valid.
+
+Do not preserve access to revoked source information.
+
+---
+
+# 15. API Design and Contract Management
+
+Implement consistent API standards.
+
+Use:
+
+- REST APIs for normal business operations.
+- OpenAPI specifications.
+- JSON Schema for event contracts.
+- Explicit API versioning.
+- Typed request and response models.
+- Consistent error responses.
+- Pagination.
+- Filtering.
+- Sorting.
+- Idempotency keys for appropriate write operations.
+- Correlation IDs.
+
+Use RFC 9457 Problem Details or an equivalent documented error contract.
+
+Avoid leaking internal stack traces.
+
+Generate frontend API types from authoritative contracts where practical.
+
+Implement consumer-driven contract testing.
+
+Maintain backward compatibility during migration.
+
+Do not introduce gRPC unless measured internal communication requirements justify it.
+
+---
+
+# 16. Performance Engineering
+
+Treat performance as an architectural acceptance criterion.
+
+Establish a current-state baseline before migration.
+
+Measure:
+
+- API response times.
+- Throughput.
+- Error rate.
+- CPU utilization.
+- Memory utilization.
+- Database latency.
+- Database connections.
+- Browser rendering performance.
+- JavaScript bundle size.
+- AI processing duration.
+- Jira and Confluence retrieval duration.
+- Knowledge publication latency.
+
+## 16.1 Proposed Initial Performance Objectives
+
+Validate these objectives against actual business requirements and infrastructure capacity.
+
+| Metric | Proposed objective |
+|---|---|
+| Read API latency | p95 at or below 200 ms |
+| Write API latency | p95 at or below 500 ms |
+| Intake submission | p95 at or below 1 second, excluding asynchronous AI processing |
+| HTTP 5xx rate | Below 0.1% under agreed normal workload |
+| Monthly availability | 99.9% initial SLO |
+| Largest Contentful Paint | At or below 2.5 seconds |
+| Interaction to Next Paint | At or below 200 milliseconds |
+| Cumulative Layout Shift | At or below 0.1 |
+| Knowledge freshness | Within 24 hours for healthy, authorized sources |
+
+Core Web Vitals should be evaluated at the 75th percentile when representative field data is available.
+
+Define workload assumptions, environment, measurement boundaries and exclusions for every target.
+
+These are proposed objectives, not verified application capabilities.
+
+## 16.2 API Performance
+
+Implement:
+
+- Efficient serialization.
+- Connection reuse.
+- Bounded request deadlines.
+- Connection pooling.
+- Parallel independent operations.
+- Pagination.
+- Efficient response payloads.
+- Compression where appropriate.
+- Avoidance of unnecessary gateway hops.
+- Avoidance of excessive synchronous service fan-out.
+
+## 16.3 Caching
+
+Use Redis only where it provides measurable value.
+
+Implement:
+
+- Cache-aside patterns.
+- Explicit TTLs.
+- Cache invalidation.
+- Authorization-aware cache keys.
+- Stampede protection.
+- Bounded memory usage.
+- Cache hit-rate monitoring.
+
+Never use a shared cache key for differently authorized users when responses contain restricted information.
+
+Do not treat cached data as permanently authorized.
+
+## 16.4 AI Performance
+
+Implement:
+
+- Token budgets.
+- Model-specific concurrency limits.
+- Provider quota awareness.
+- Batch embedding generation.
+- Incremental processing.
+- Content-hash deduplication.
+- Prompt versioning.
+- Structured output validation.
+- Model latency tracking.
+- Cost monitoring.
+- Appropriate model selection.
+- Backpressure.
+- Job prioritization.
+
+Prioritize interactive user operations over scheduled background processing where shared infrastructure or model quotas are involved.
+
+## 16.5 Horizontal Scaling
+
+Design stateless API services where appropriate.
+
+Scale independently based on:
+
+- CPU.
+- Memory.
+- Request rate.
+- Request latency.
+- Queue depth.
+- Oldest message age.
+- Worker utilization.
+- AI provider quotas.
+
+Evaluate Kubernetes HPA and KEDA for workload-appropriate scaling.
+
+Do not use CPU utilization as the only scaling signal for AI workers.
+
+---
+
+# 17. Resilience and Reliability Engineering
+
+Design for partial failure.
+
+Implement:
+
+- Explicit timeouts.
+- Circuit breakers.
+- Bulkheads.
+- Retry budgets.
+- Exponential backoff with jitter.
+- Load shedding.
+- Backpressure.
+- Graceful degradation.
+- Graceful shutdown.
+- Readiness probes.
+- Liveness probes.
+- Startup probes.
+- Resource limits.
+- Controlled connection pools.
+
+Expected failure behaviour:
+
+| Failure | Required behaviour |
+|---|---|
+| Jira unavailable | Intake and request management remain available |
+| Confluence unavailable | Retry synchronization and preserve authorized knowledge |
+| LiteLLM unavailable | Graceful AI fallback and durable job retry |
+| AI worker crashes | Resume or safely retry jobs |
+| Event broker unavailable | Persist pending business events through outbox |
+| Redis unavailable | Degrade noncritical caching without weakening security |
+| Intelligence service unavailable | Core request workflows remain available |
+| Notification failure | Retry independently |
+| Duplicate event | No duplicate business effects |
+| Partial source retrieval | Report incomplete coverage |
+| Source permission revoked | Restrict affected documents and derived knowledge |
+
+Avoid retry amplification across gateway, BFF, services and workers.
+
+Define which layer owns retries for each operation.
+
+Prevent dependency failures from triggering cascading application outages.
+
+---
+
+# 18. Distributed Observability
+
+Make Veritas OpenTelemetry-native.
+
+Instrument:
+
+- Frontend applications.
+- Reverse proxy and ingress.
+- API gateway.
+- BFFs.
+- Business services.
+- Integration services.
+- Intelligence services.
+- AI processing services.
+- Background workers.
+- Database operations.
+- Message broker operations.
+- External API calls.
+- LiteLLM requests.
+
+Use W3C Trace Context propagation.
+
+Propagate correlation and trace information through asynchronous events.
+
+## 18.1 Observability Architecture
+
+```text
+Frontend / Gateway / Services / Workers
+                    |
+           OpenTelemetry SDKs
+                    |
+          OpenTelemetry Collector
+                    |
+         Traces / Metrics / Logs
+                    |
+       Dynatrace or approved backend
+```
+
+Support Dynatrace through approved OTLP integration or enterprise instrumentation standards.
+
+Provide an open-source local observability option using suitable components from Prometheus, Grafana, Tempo and Loki where practical.
+
+Do not require multiple production observability platforms unnecessarily.
+
+## 18.2 Service Metrics
+
+Implement RED metrics:
+
+- Request rate.
+- Error rate.
+- Request duration.
+
+Implement infrastructure USE metrics:
+
+- Utilization.
+- Saturation.
+- Errors.
+
+Monitor:
+
+- p50, p95 and p99 latency.
+- Request throughput.
+- Error categories.
+- CPU.
+- Memory.
+- CPU throttling.
+- Garbage collection where applicable.
+- Event loop lag.
+- Connection pool utilization.
+- Database locks.
+- Queue depth.
+- Consumer lag.
+- Dead-letter messages.
+- Worker execution duration.
+- External dependency latency.
+
+## 18.3 AI Observability
+
+Monitor:
+
+- Model invocation count.
+- Model latency.
+- Time to first token where applicable.
+- Input tokens.
+- Output tokens.
+- Estimated cost.
+- Embedding duration.
+- Retrieval latency.
+- Retrieval relevance where evaluated.
+- Citation validation failures.
+- Structured output failures.
+- Extraction quality.
+- Job completion time.
+- Knowledge freshness.
+- Source coverage.
+- Permission-related retrieval denials.
+
+Do not log raw prompts, sensitive documents or credentials by default.
+
+Control metric cardinality.
+
+Do not use request IDs or document IDs as unrestricted metric labels.
+
+## 18.4 Business Observability
+
+Create metrics for:
+
+- Intake completion.
+- Submission success.
+- Request creation.
+- Assignment duration.
+- Request lifecycle.
+- Intelligence readiness.
+- Knowledge publication.
+- Synchronization success.
+- Application knowledge freshness.
+
+## 18.5 Operational Dashboards
+
+Provide dashboards for:
+
+- Executive service health.
+- API performance.
+- Service dependency topology.
+- Infrastructure utilization.
+- Database health.
+- Event broker health.
+- AI processing performance.
+- Knowledge ingestion.
+- Security events.
+- SLO compliance.
+
+Create actionable alerts with severity, ownership and runbook references.
+
+Avoid alerting on every minor infrastructure fluctuation.
+
+---
+
+# 19. Containerization
+
+Create independently buildable OCI container images for each deployable application.
+
+Implement:
+
+- Multi-stage builds.
+- Minimal runtime images.
+- Non-root execution.
+- Dependency pinning.
+- Reproducible builds where practical.
+- Health checks.
+- Read-only root filesystem where compatible.
+- Graceful shutdown.
+- Resource-aware configuration.
+- No embedded secrets.
+
+Support OpenShift arbitrary UID execution requirements.
+
+Do not require privileged containers for normal application functionality.
+
+Generate software bills of materials.
+
+Scan container images and dependencies.
+
+Provide Docker Compose or an equivalent local orchestration environment for development.
+
+The local environment should support:
+
+- Frontend applications.
+- Gateway or development routing.
+- BFFs.
+- Core Business Service.
+- Integration Service.
+- Intelligence Service.
+- AI Processing Service.
+- PostgreSQL.
+- Redis.
+- RabbitMQ.
+- Object storage.
+- Optional observability components.
+
+Provide isolated mock Jira, Confluence and LiteLLM adapters for development and automated testing.
+
+Never silently substitute mock integrations for real production integrations.
+
+---
+
+# 20. Kubernetes and OpenShift Deployment
+
+Create deployment manifests or Helm charts suitable for enterprise Kubernetes and OpenShift.
+
+Implement:
+
+- Namespaces.
+- Deployments.
+- Services.
+- Ingress or OpenShift Routes.
+- ConfigMaps.
+- Secret references.
+- ServiceAccounts.
+- NetworkPolicies.
+- Resource requests and limits.
+- Readiness probes.
+- Liveness probes.
+- Startup probes.
+- Horizontal Pod Autoscalers.
+- PodDisruptionBudgets where appropriate.
+- Topology spread constraints where justified.
+- Controlled rolling updates.
+- Graceful termination.
+
+Use approved managed stateful infrastructure where available.
+
+Do not assume databases, brokers and object storage must run inside the same application cluster.
+
+Support separate configuration for:
+
+- Local development.
+- Integration testing.
+- QA.
+- Staging.
+- Production.
+
+Prevent development-only configuration from being promoted into production.
+
+Do not deploy to a real cluster without explicit approval.
+
+---
+
+# 21. CI/CD and DevSecOps
+
+Implement independent build and deployment pipelines for deployable services and frontend applications.
+
+Use existing enterprise CI/CD tooling where available.
+
+Each pipeline should include:
+
+1. Dependency installation.
+2. Static analysis.
+3. Linting.
+4. Type checking.
+5. Unit testing.
+6. Integration testing.
+7. Contract testing.
+8. Security scanning.
+9. Secret scanning.
+10. Dependency vulnerability scanning.
+11. Container build.
+12. Container image scanning.
+13. SBOM generation.
+14. Artifact versioning.
+15. Deployment manifest validation.
+16. Approved deployment.
+17. Smoke testing.
+18. Rollback capability.
+
+Evaluate:
+
+- Semgrep.
+- Trivy.
+- Gitleaks.
+- OWASP ZAP.
+- Pact.
+- Playwright.
+- Argo CD.
+
+Do not introduce duplicate tools that provide equivalent capabilities.
+
+Support GitOps deployment where appropriate.
+
+Implement backward-compatible database migration practices using expand-and-contract changes.
+
+Do not deploy database changes that make the previous service version immediately incompatible without a controlled migration plan.
+
+---
+
+# 22. Functional and Non-Functional Testing
+
+Create a comprehensive test architecture.
+
+## Functional Testing
+
+Verify:
+
+- Public intake.
+- Testing track selection.
+- Questionnaire branching.
+- AI follow-up behaviour.
+- Request submission.
+- Request lifecycle.
+- Assignment.
+- Reviewer permissions.
+- Team member permissions.
+- Administrator operations.
+- Application registry.
+- Application Intelligence.
+- Jira and Confluence ingestion.
+- Knowledge publication.
+- Evidence inspection.
+- Scheduled synchronization.
+- Manual refresh.
+- Failure recovery.
+
+## Contract Testing
+
+Validate:
+
+- Frontend-to-BFF contracts.
+- BFF-to-service contracts.
+- Service-to-service contracts.
+- Event schemas.
+- Backward compatibility.
+
+## Performance Testing
+
+Create representative scenarios for:
+
+- Public intake load.
+- Concurrent questionnaire submissions.
+- Internal request browsing.
+- Request detail retrieval.
+- Application Intelligence retrieval.
+- Knowledge search.
+- Architecture visualization.
+- Concurrent AI jobs.
+- Daily synchronization.
+- Mixed interactive and background workloads.
+
+Support load, stress, spike, endurance and scalability testing.
+
+Use k6, JMeter or NeoLoad-compatible documented scenarios.
+
+Determine actual workload targets from business requirements rather than inventing production traffic volumes.
+
+## Resilience Testing
+
+Test:
+
+- Worker termination.
+- Service restart.
+- Dependency timeouts.
+- Database connection exhaustion.
+- Broker interruption.
+- Duplicate events.
+- External API throttling.
+- AI provider failure.
+- Partial synchronization.
+- Cache failure.
+- Permission revocation.
+
+Use isolated test environments.
+
+## Security Testing
+
+Test:
+
+- Authentication bypass attempts.
+- Cross-role access.
+- Cross-assignment access.
+- Unauthorized application access.
+- Unauthorized source retrieval.
+- Direct service access.
+- Gateway bypass.
+- Invalid service identities.
+- Expired credentials.
+- Malicious source documents.
+- Prompt injection.
+- Restricted information leakage through AI summaries.
+- Cache authorization isolation.
+- Rate-limit enforcement.
+
+## Accessibility Testing
+
+Preserve Experience 2.0 accessibility requirements.
+
+Verify keyboard navigation, screen reader compatibility, contrast, reduced motion and accessible visualizations.
+
+## AI Evaluation
+
+Create representative evaluation datasets for:
+
+- Application identity resolution.
+- Source relevance.
+- Retrieval quality.
+- Structured extraction.
+- Architecture relationship accuracy.
+- NFR extraction.
+- Citation correctness.
+- Hallucination detection.
+- Permission-aware retrieval.
+- Knowledge gap identification.
+
+Use deterministic checks where possible.
+
+Do not rely exclusively on an LLM judging another LLM.
+
+---
+
+# 23. Repository Structure
+
+Refactor into a maintainable monorepo with independent build and deployment boundaries.
+
+Suggested structure:
+
+```text
+veritas-nft/
+├── apps/
+│   ├── frontend-shell/
+│   ├── public-intake/
+│   ├── engineering-workspace/
+│   ├── application-intelligence/
+│   └── administration/
+│
+├── gateways/
+│   ├── api-gateway/
+│   ├── public-bff/
+│   └── internal-bff/
+│
+├── services/
+│   ├── core-business/
+│   │   └── modules/
+│   │       ├── identity-access/
+│   │       ├── intake/
+│   │       ├── request-workflow/
+│   │       ├── application-registry/
+│   │       └── administration/
+│   ├── integration-ingestion/
+│   ├── application-intelligence/
+│   └── ai-processing/
+│
+├── workers/
+│   ├── jira-sync/
+│   ├── confluence-sync/
+│   ├── document-processing/
+│   ├── embedding/
+│   └── knowledge-extraction/
+│
+├── packages/
+│   ├── design-system/
+│   ├── visual-assets/
+│   ├── api-contracts/
+│   ├── event-contracts/
+│   ├── telemetry/
+│   └── security-utilities/
+│
+├── infrastructure/
+│   ├── docker/
+│   ├── kubernetes/
+│   ├── openshift/
+│   ├── helm/
+│   ├── gateway/
+│   ├── network-policies/
+│   └── observability/
+│
+├── migrations/
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── contract/
+│   ├── e2e/
+│   ├── performance/
+│   ├── resilience/
+│   ├── security/
+│   ├── accessibility/
+│   └── ai-evaluation/
+│
+├── docs/
+│   ├── architecture/
+│   ├── api/
+│   ├── security/
+│   ├── performance/
+│   ├── observability/
+│   ├── deployment/
+│   ├── migration/
+│   ├── runbooks/
+│   └── decisions/
+│
+└── README.md
+```
+
+Adapt this structure to the actual repository.
+
+Workers should remain owned by their relevant service domains.
+
+Do not create empty directories or placeholder services merely to match the proposed structure.
+
+---
+
+# 24. Recommended Technology Stack
+
+Evaluate and adopt the following stack where appropriate.
+
+| Layer | Preferred technology |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Micro-frontends | Route-based composition; Module Federation when justified |
+| Monorepo | pnpm workspaces |
+| API state | TanStack Query |
+| Design system | Existing Veritas components and Tailwind CSS |
+| Business backend | Existing Node.js/Express initially; NestJS if justified |
+| AI and ingestion | Python, FastAPI where appropriate |
+| Ingress | OpenShift Router, NGINX or Envoy |
+| API gateway | Kong or Envoy Gateway |
+| Identity | Corporate IdP or Keycloak |
+| Authorization | Service-level policies; OPA where justified |
+| Service mesh | Istio or OpenShift Service Mesh when justified |
+| Database | PostgreSQL |
+| Vector retrieval | pgvector |
+| Cache | Redis |
+| Event broker | RabbitMQ |
+| Workflow engine | Temporal if justified |
+| Object storage | S3-compatible storage |
+| Model gateway | Existing LiteLLM |
+| Integrations | Existing MCP and approved source APIs |
+| Containers | OCI containers |
+| Orchestration | Kubernetes/OpenShift |
+| Secrets | Vault or enterprise equivalent |
+| Observability | OpenTelemetry and Dynatrace |
+| Contract testing | Pact |
+| UI testing | Playwright |
+| Performance testing | k6, JMeter or NeoLoad |
+| Security testing | OWASP ZAP, Trivy, Semgrep |
+
+Do not replace a working framework solely because an alternative appears in this table.
+
+Every significant technology adoption must have a documented architectural decision record explaining:
+
+- Problem being solved.
+- Alternatives considered.
+- Benefits.
+- Security implications.
+- Performance implications.
+- Operational cost.
+- Migration complexity.
+- Reasons for selection.
+
+---
+
+# 25. Migration Execution Plan
+
+Execute incrementally.
+
+## Phase 0 — Discovery and Baseline
+
+- Complete source-code audit.
+- Map business domains.
+- Inventory APIs.
+- Map database ownership.
+- Identify existing security controls.
+- Capture performance baseline.
+- Create threat model.
+- Create migration plan.
+- Document rollback strategy.
+
+## Phase 1 — Architectural Foundation
+
+- Establish monorepo boundaries.
+- Introduce shared contracts.
+- Introduce configuration standards.
+- Add structured logging.
+- Add OpenTelemetry instrumentation.
+- Establish container builds.
+- Establish initial security controls.
+- Create automated regression tests.
+
+## Phase 2 — Data Migration
+
+- Introduce PostgreSQL.
+- Create schema migrations.
+- Replace inefficient database access patterns.
+- Validate existing data migration.
+- Establish service-specific data ownership.
+- Verify backup and recovery.
+
+## Phase 3 — Gateway and Identity
+
+- Introduce ingress routing.
+- Introduce API gateway.
+- Introduce public and internal API boundaries.
+- Integrate enterprise identity where available.
+- Implement service authorization.
+- Implement distributed rate limiting.
+- Establish BFF capabilities.
+
+## Phase 4 — Event-Driven Foundation
+
+- Introduce RabbitMQ or approved broker.
+- Implement event contracts.
+- Implement transactional outbox.
+- Implement durable consumers.
+- Implement retry and dead-letter handling.
+- Establish job execution tracking.
+
+## Phase 5 — Integration and AI Extraction
+
+- Extract Jira and Confluence ingestion.
+- Extract MCP integration responsibilities.
+- Extract AI processing.
+- Establish independent worker scaling.
+- Implement incremental synchronization.
+- Implement durable processing.
+- Validate source authorization.
+
+## Phase 6 — Application Intelligence Extraction
+
+- Extract knowledge ownership.
+- Implement permission-aware retrieval.
+- Implement structured knowledge publication.
+- Implement evidence validation.
+- Implement knowledge versioning.
+- Preserve existing visual intelligence features.
+
+## Phase 7 — Micro-Frontend Migration
+
+- Extract public intake.
+- Extract engineering workspace.
+- Extract Application Intelligence frontend.
+- Extract administration frontend.
+- Establish shared design system packages.
+- Establish independent builds.
+- Introduce route-based composition.
+- Validate frontend performance.
+
+## Phase 8 — Advanced Zero Trust Hardening
+
+- Strengthen workload identity.
+- Implement mTLS where supported.
+- Validate network isolation.
+- Restrict outbound communication.
+- Validate service-level authorization.
+- Evaluate service mesh.
+- Verify secret rotation.
+
+Security must already be enforced in previous phases. This phase adds advanced hardening.
+
+## Phase 9 — Enterprise Operational Readiness
+
+- Create Kubernetes/OpenShift deployment artifacts.
+- Implement CI/CD pipelines.
+- Implement scaling policies.
+- Create operational dashboards.
+- Create SLOs.
+- Create alerts and runbooks.
+- Perform performance testing.
+- Perform resilience testing.
+- Perform security testing.
+
+## Phase 10 — Legacy Retirement
+
+- Verify feature parity.
+- Verify data consistency.
+- Verify security.
+- Verify performance.
+- Verify operational readiness.
+- Remove obsolete routes.
+- Remove obsolete database access.
+- Remove unused dependencies.
+- Retire legacy components only after successful validation and approval.
+
+Do not remove working legacy functionality before its replacement is verified.
+
+---
+
+# 26. Migration Safety and Approval Gates
+
+Before beginning implementation, produce:
+
+- Proposed architecture.
+- Service boundaries.
+- Technology decisions.
+- Migration sequence.
+- Data migration approach.
+- Security threat model.
+- Expected infrastructure requirements.
+- Compatibility risks.
+- Rollback strategy.
+
+Request approval before:
+
+- Destructive database operations.
+- Real production data migration.
+- Major framework replacements.
+- Introducing expensive external infrastructure.
+- Connecting to real corporate Jira or Confluence.
+- Changing production authentication.
+- Deploying to external environments.
+- Removing existing production functionality.
+
+Proceed with reversible repository changes, isolated development infrastructure and automated tests where appropriate.
+
+At the end of every phase:
+
+1. Run relevant tests.
+2. Verify existing functionality.
+3. Review security impact.
+4. Review performance impact.
+5. Update documentation.
+6. Record unresolved issues.
+7. Confirm rollback readiness.
+
+Do not continue through a failed quality gate without documenting and addressing the failure.
+
+---
+
+# 27. Architecture Documentation
+
+Update the existing README and architecture documentation.
+
+Create or consolidate the following documentation:
+
+```text
+docs/architecture/
+├── current-state.md
+├── target-state.md
+├── system-context.md
+├── container-architecture.md
+├── component-architecture.md
+├── deployment-architecture.md
+├── service-boundaries.md
+├── frontend-architecture.md
+├── api-gateway.md
+├── backend-for-frontend.md
+├── event-driven-architecture.md
+├── data-ownership.md
+├── application-intelligence.md
+├── zero-trust-architecture.md
+├── performance-architecture.md
+├── resilience-architecture.md
+└── observability-architecture.md
+
+docs/migration/
+├── migration-roadmap.md
+├── database-migration.md
+├── compatibility-mapping.md
+├── cutover-plan.md
+├── rollback-plan.md
+└── migration-validation.md
+```
+
+Use C4 diagrams and Mermaid where appropriate.
+
+Document:
+
+- System context.
+- Containers.
+- Components.
+- Service communication.
+- Data flow.
+- Trust boundaries.
+- Public and internal access paths.
+- Event flow.
+- Authentication flow.
+- Authorization flow.
+- Intelligence workflow.
+- Deployment topology.
+- Failure scenarios.
+- Recovery procedures.
+
+Create sequence diagrams for:
+
+1. Public intake submission.
+2. Internal user authentication.
+3. Request assignment.
+4. Application Intelligence retrieval.
+5. Jira and Confluence synchronization.
+6. AI knowledge extraction.
+7. Knowledge publication.
+8. Permission revocation.
+9. Failed job retry.
+10. Service recovery.
+
+Create architectural decision records for significant decisions.
+
+Ensure documentation reflects implemented functionality rather than only the proposed architecture.
+
+---
+
+# 28. Final Acceptance Criteria
+
+The architecture transformation is complete only when the following conditions are satisfied.
+
+## Functional
+
+- Existing application functionality is preserved.
+- Public intake remains operational.
+- Internal role-based workflows remain operational.
+- Application Intelligence remains operational.
+- Existing visual experience remains intact.
+- Existing data is preserved.
+- Asynchronous processing is durable.
+- Services communicate through documented contracts.
+
+## Architecture
+
+- Extracted services are independently buildable and deployable.
+- Frontend domains have clear ownership.
+- Data ownership is enforced.
+- No unauthorized cross-service database access exists.
+- Circular service dependencies are eliminated or explicitly justified.
+- The system is not a distributed monolith.
+
+## Security
+
+- Public and internal trust boundaries are enforced.
+- Authentication is verified.
+- Resource-level authorization is enforced.
+- Service identities are authenticated.
+- Secrets are protected.
+- Restricted source knowledge cannot leak through AI.
+- Direct unauthorized service access is prevented.
+- Production configurations fail closed.
+
+## Performance
+
+- Current-state and target-state performance are compared.
+- Significant regressions are investigated.
+- AI workloads are independently scalable.
+- Intake does not block on intelligence processing.
+- Frontend bundle impact is measured.
+- Gateway and service communication overhead is measured.
+- Database performance is verified.
+
+## Resilience
+
+- External source failure does not prevent core request management.
+- Worker failures are recoverable.
+- Duplicate events do not create duplicate business effects.
+- Failed jobs are observable and retryable.
+- Knowledge publication handles partial failures safely.
+- Recovery procedures are tested where possible.
+
+## Operational Readiness
+
+- Services expose health checks.
+- Distributed traces are available.
+- Metrics and logs are correlated.
+- Deployment artifacts are available.
+- Configuration is environment-specific.
+- CI/CD quality gates are defined.
+- Rollback procedures are documented.
+- Operational runbooks are available.
+
+---
+
+# 29. Strict Prohibitions
+
+Do not:
+
+- Perform an uncontrolled rewrite.
+- Create unnecessary microservices.
+- Create a distributed monolith.
+- Share unrestricted database credentials.
+- Bypass service-level authorization.
+- Trust internal network traffic by default.
+- Expose internal services publicly.
+- Store credentials in source control.
+- Introduce production authentication bypasses.
+- Fabricate performance measurements.
+- Fabricate test results.
+- Fabricate integration connectivity.
+- Fabricate deployment success.
+- Fabricate AI knowledge.
+- Introduce nonfunctional placeholder services.
+- Introduce simulated production pipeline progress.
+- Remove existing user-facing functionality.
+- Replace the existing visual design unnecessarily.
+- Deploy to real external infrastructure without approval.
+- Claim Zero Trust compliance solely because a gateway or service mesh exists.
+- Claim microservices architecture solely because the repository contains multiple service directories.
+
+Prefer the simplest architecture that satisfies verified functional and non-functional requirements.
+
+---
+
+# 30. Final Implementation Report
+
+After each implementation phase, and at the end of the migration, provide:
+
+1. Current-state findings.
+2. Implemented architecture.
+3. Service boundaries.
+4. Frontend boundaries.
+5. Data ownership.
+6. API contracts.
+7. Event contracts.
+8. Security controls.
+9. Performance improvements.
+10. Performance regressions.
+11. Resilience capabilities.
+12. AI pipeline improvements.
+13. Observability implementation.
+14. Deployment configuration.
+15. Automated test results.
+16. Database migration validation.
+17. Files created.
+18. Files modified.
+19. Dependencies introduced.
+20. Dependencies removed.
+21. Architecture decision records.
+22. Infrastructure requirements.
+23. Known limitations.
+24. Unresolved security risks.
+25. Remaining migration work.
+26. Rollback readiness.
+27. Documentation updates.
+
+Classify every major capability as:
+
+- Implemented and verified.
+- Implemented but not independently verified.
+- Partially implemented.
+- Blocked by environment.
+- Blocked by missing credentials.
+- Blocked by infrastructure.
+- Requires architectural approval.
+- Proposed future enhancement.
+
+Clearly distinguish actual results from proposed targets.
+
+---
+
+# 31. Final Execution Instruction
+
+Do not stop after generating architecture diagrams, documentation, static scaffolding or a migration proposal.
+
+Implement the actual architecture incrementally within the existing Veritas NFT repository.
+
+Begin with a complete source-code audit and current-state performance and security assessment.
+
+Establish the architectural foundation before extracting services.
+
+Prioritize:
+
+1. Functional correctness.
+2. Zero Trust security.
+3. Data integrity.
+4. Performance.
+5. Resilience.
+6. Observability.
+7. Independent deployment.
+8. Maintainability.
+9. Operational simplicity.
+
+The final application must be a secure, scalable, observable, cloud-native engineering intelligence platform that demonstrates the same non-functional engineering principles it is designed to help users assess.

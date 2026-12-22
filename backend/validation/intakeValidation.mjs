@@ -1,8 +1,10 @@
 const DEFAULT_CATEGORY_LABELS = {
-  e2e: 'End-to-End Systems Testing',
-  performance: 'Performance & Load Testing',
+  e2e: 'End-to-End Quality Engineering',
+  performance: 'Performance Engineering',
   resilience: 'Resilience & Chaos Engineering',
   security: 'Security & Penetration Audit',
+  cadf: 'CADF Testing & Engineering',
+  client_implementation: 'Client Implementation Testing & Engineering',
 };
 
 function buildTrackRegistry(tracks) {

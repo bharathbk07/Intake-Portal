@@ -22,29 +22,51 @@ import {
   TestTrack,
 } from '../types/portal';
 
-// Keep the session token strictly in React/JS memory — never in localStorage or sessionStorage.
+// Keep session tokens strictly in JS memory — never in localStorage or sessionStorage.
 let inMemoryToken: string | null = null;
+let demoLabToken: string | null = null;
 let onUnauthorizedHandler: (() => void) | null = null;
 
 export function setAuthToken(token: string | null) {
   inMemoryToken = token;
 }
 
+export function setDemoLabToken(token: string | null) {
+  demoLabToken = token;
+}
+
+export function isDemoLabActive(): boolean {
+  return Boolean(demoLabToken);
+}
+
 export function setOnUnauthorized(handler: (() => void) | null) {
   onUnauthorizedHandler = handler;
 }
 
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
+export async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   const { headers, ...rest } = options || {};
   const mergedHeaders = new Headers(headers);
   if (!mergedHeaders.has('Content-Type') && rest.body !== undefined) {
     mergedHeaders.set('Content-Type', 'application/json');
   }
+
+  // When inside Veritas Experience Lab, transparently route all /api/* calls
+  // (excluding explicit /api/demo/v1/* calls) to the isolated Demo BFF.
+  let targetUrl = url;
+  const isDirectDemoCall = url.startsWith('/api/demo/v1/');
   const isPublicRoute = url.startsWith('/api/public/');
-  if (inMemoryToken && !isPublicRoute && !mergedHeaders.has('Authorization')) {
+  const activeDemoMode = Boolean(demoLabToken) && !isDirectDemoCall;
+
+  if (activeDemoMode && url.startsWith('/api/')) {
+    targetUrl = `/api/demo/v1${url.slice('/api'.length)}`;
+    mergedHeaders.set('Authorization', `Bearer ${demoLabToken}`);
+  } else if (isDirectDemoCall && demoLabToken && !mergedHeaders.has('Authorization')) {
+    mergedHeaders.set('Authorization', `Bearer ${demoLabToken}`);
+  } else if (inMemoryToken && !isPublicRoute && !isDirectDemoCall && !mergedHeaders.has('Authorization')) {
     mergedHeaders.set('Authorization', `Bearer ${inMemoryToken}`);
   }
-  const res = await fetch(url, {
+
+  const res = await fetch(targetUrl, {
     ...rest,
     headers: mergedHeaders,
   });
@@ -58,19 +80,127 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   if (
     res.status === 401 &&
     !isPublicRoute &&
+    !isDirectDemoCall &&
     !url.startsWith('/api/auth/login') &&
     !url.startsWith('/api/auth/status')
   ) {
-    if (inMemoryToken) {
+    if (activeDemoMode) {
+      demoLabToken = null;
+      onUnauthorizedHandler?.();
+    } else if (inMemoryToken) {
       inMemoryToken = null;
       onUnauthorizedHandler?.();
     }
   }
   if (!res.ok) {
-    throw new Error(data?.error || `Request failed (${res.status})`);
+    throw new Error(data?.detail || data?.error || `Request failed (${res.status})`);
   }
   return data as T;
 }
+
+export interface DemoPersona {
+  id: string;
+  role: 'submitter' | 'reviewer' | 'team_member' | 'admin';
+  userId: string;
+  name: string;
+  email: string;
+  title: string;
+  displayName: string;
+  shortLabel: string;
+  description: string;
+  capabilities: string[];
+  suggestedJourney: string;
+  accent: string;
+}
+
+export interface DemoScenario {
+  id: string;
+  code: string;
+  title: string;
+  shortTitle: string;
+  summary: string;
+  focusAppId: string;
+  recommendedPersona: string;
+  outcomeTag: string;
+  highlight: string;
+}
+
+export interface DemoDatasetProfile {
+  id: string;
+  label: string;
+  appCount: number;
+  requestCount: number;
+  docsPerApp: number;
+}
+
+export interface DemoCatalogResponse {
+  name: string;
+  tagline: string;
+  demoEnvironment: boolean;
+  personas: DemoPersona[];
+  scenarios: DemoScenario[];
+  profiles: DemoDatasetProfile[];
+  stats: { activeSandboxes: number; activeSessions: number; maxSandboxes: number };
+}
+
+export interface DemoSessionResponse {
+  token: string;
+  user: PortalUser;
+  persona: DemoPersona;
+  scenarioId: string;
+  profile: string;
+  expiresAt: string;
+  virtualClockOffsetDays: number;
+}
+
+export const demoLabApi = {
+  getCatalog: () => requestJson<DemoCatalogResponse>('/api/demo/v1/catalog'),
+
+  startSession: (payload: { personaId: string; scenarioId?: string; profile?: string }) =>
+    requestJson<DemoSessionResponse>('/api/demo/v1/session', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  switchPersona: (personaId: string) =>
+    requestJson<DemoSessionResponse>('/api/demo/v1/session/persona', {
+      method: 'POST',
+      body: JSON.stringify({ personaId }),
+    }),
+
+  switchScenario: (scenarioId: string) =>
+    requestJson<{
+      ok: boolean;
+      scenarioId: string;
+      profile: string;
+      virtualClockOffsetDays: number;
+      state: PortalState;
+    }>('/api/demo/v1/session/scenario', {
+      method: 'POST',
+      body: JSON.stringify({ scenarioId }),
+    }),
+
+  resetSandbox: (profile?: string) =>
+    requestJson<{
+      ok: boolean;
+      scenarioId: string;
+      profile: string;
+      virtualClockOffsetDays: number;
+      state: PortalState;
+    }>('/api/demo/v1/session/reset', {
+      method: 'POST',
+      body: JSON.stringify(profile ? { profile } : {}),
+    }),
+
+  advanceClock: (days = 1) =>
+    requestJson<{ ok: boolean; virtualClockOffsetDays: number; simulatedDate: string }>(
+      '/api/demo/v1/session/clock/advance',
+      { method: 'POST', body: JSON.stringify({ days }) },
+    ),
+
+  endSession: () =>
+    requestJson<{ ok: boolean }>('/api/demo/v1/session/logout', { method: 'POST' }),
+};
 
 export const portalApi = {
   getPublicIntakeConfig: () =>

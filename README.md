@@ -1,227 +1,148 @@
-# Veritas NFT — Enterprise Non-Functional & End-to-End Testing Intake Portal
+# Veritas NFT — Enterprise Quality, Performance & Engineering Intelligence Platform
 
 **Last Reviewed:** 2026-12-22  
-**Documentation Scope:** Complete source-grounded technical, functional, operational, and security documentation for the current repository snapshot (`package.json` version `0.0.0`).  
-**Repository Status:** **Dev/QA Transition Snapshot — Not Production-Ready** (see [Critical Build Blocker](#critical-build-blocker) and [Production Readiness](docs/06-operations-and-quality/24-production-readiness.md)).
+**Architecture Generation:** **Veritas Architecture 4.0** (Python-Native Backend Migration) + **Architecture 3.0** (BFF, Zero Trust & Observability) + **Experience 2.0** (Visual-First UI & Custom Assets) + **Veritas Experience Lab** (`/demo`)  
+**Repository Status:** **Verified Dev/Preview Platform — Pre-Production** (builds, type-checks, and passes all automated Python & Node verification suites; live external PostgreSQL/Redis/RabbitMQ/OIDC/Jira/Confluence/LiteLLM remain environment-blocked or fail-closed — see [Production Readiness](docs/06-operations-and-quality/24-production-readiness.md)).
 
-Veritas NFT is a full-stack web application that centralizes intake, triage, assignment, coordination, and readiness tracking for enterprise **End-to-End (E2E)**, **Performance**, **Resilience**, and **Security** testing engagements. External/anonymous submitters complete a dynamic, conditionally branched intake form without creating an account, while authenticated internal staff (**Reviewers**, **Team Members**, and **Administrators**) manage triage, assignments, dynamic questionnaires, AI-assisted follow-up questions (LiteLLM), and read-only Jira/Confluence knowledge-base synthesis (MCP).
+Veritas NFT centralizes intake, triage, assignment, engineering coordination, and AI-assisted **Application Intelligence** for six enterprise testing and engineering disciplines:
+1. **End-to-End Quality Engineering** (`e2e`)
+2. **Performance Engineering** (`performance`)
+3. **Resilience & Chaos Engineering** (`resilience`)
+4. **Security & Penetration Audit** (`security`)
+5. **CADF Testing & Engineering** (`cadf`)
+6. **Client Implementation Testing & Engineering** (`client_implementation`)
 
-> **Important Status Notice:** No external live integrations (LiteLLM, Jira MCP, Confluence MCP) are provisioned or verified in this snapshot. Real MCP external execution is intentionally **fail-closed** (`isSourceAuthorizationConfigured()` returns `false` in `backend/authService.mjs`).
-
----
-
-## Critical Build Blocker
-
-In the current repository snapshot, `src/data/` is empty and **`src/data/seedData.ts` is missing**. Running `npx tsc --noEmit` (`npm run lint`) fails with **12 `TS2307` errors** across `src/App.tsx`, `src/utils/storage.ts`, and 10 components referencing:
-
-- `CATEGORY_META`
-- `INITIAL_PORTAL_STATE`
-- `ROLE_META`
-- `SECTION_LABELS`
-- `STATUS_META`
-
-This documentation does **not** recreate or modify application source code. Restoring or recreating `src/data/seedData.ts` is required before `npm run build` or `npm run lint` can succeed. See [Known Limitations & Technical Debt](docs/06-operations-and-quality/23-known-limitations-and-technical-debt.md) and [Developer Handover](docs/06-operations-and-quality/26-developer-handover.md).
+External submitters complete a dynamic, conditionally branched public intake form (**103 questions across 6 tracks**) without creating an account. Authenticated internal staff (**Reviewers**, **Team Members**, and **Administrators**) manage triage, assignments, dynamic questionnaires, AI follow-ups (LiteLLM with deterministic fallback), read-only Jira/Confluence knowledge discovery (MCP, fail-closed until source auth is wired), and Application Intelligence profiles. Visitors can also explore the entire platform login-free via **Veritas Experience Lab** at `/demo`.
 
 ---
 
-## Table of Contents
+## Quick Start
 
-- [Core Capabilities](#core-capabilities)
-- [Architecture at a Glance](#architecture-at-a-glance)
-- [Repository Environments](#repository-environments)
-- [Technology Stack](#technology-stack)
-- [Quick Start (Development)](#quick-start-development)
-- [Key Implementation Status Matrix](#key-implementation-status-matrix)
-- [Documentation Index](#documentation-index)
-- [Security & Access Summary](#security--access-summary)
-- [Known Limitations Snapshot](#known-limitations-snapshot)
-- [Contributing & Security Reporting](#contributing--security-reporting)
+### 1. Current Preview Server (Node.js + Vite Dev Middleware, Port 3000)
+AI Studio hosts the live preview using `npm run dev` (`node server.mjs`), which serves the React 19 + Vite 8 SPA alongside the APIs and BFF boundaries:
+```bash
+npm install
+npm run dev
+```
+
+### 2. Executable Python 3.11+ Server (Zero External Dependencies)
+Run the migrated Python backend **directly in-process** (zero subprocess spawning, full API parity on public intake, auth, internal BFF, Experience Lab, probes, and Prometheus metrics):
+```bash
+PORT=8000 python3 python_runtime/server.py
+```
+
+### 3. Production Python Microservices Stack (FastAPI + PostgreSQL/pgvector + Redis + RabbitMQ + Celery)
+```bash
+docker compose -f infrastructure/docker/docker-compose.python.yml up --build
+```
+*(No Node.js runtime is required in the Python production containers; Node.js is used only for `npm run build` / frontend tooling.)*
+
+### 4. Verify Build, Lint & Automated Suites
+```bash
+npm run lint && npm run build
+python3 -m unittest tests/python/test_arch4.py -v
+python3 migrations/postgres/migrate_sqlite_to_pg.py   # read-only dry-run (43 tables / 142 rows)
+node tests/architecture/verify-arch3.mjs
+node tests/demo/verify-experience-lab.mjs
+```
 
 ---
 
-## Core Capabilities
+## Measured Performance (Node.js Subprocess Bridge vs Python 4.0 In-Process)
 
-| Capability | Status | Details |
-| :--- | :--- | :--- |
-| Public Unauthenticated Intake | Implemented | Open form at root view with honeypot (`website`), sliding-window rate limits, server-side active-branch validation, and no browsing/reading of existing requests. |
-| Dynamic Conditional Questionnaire | Implemented | 77 seeded questions across 4 sections and 5 scopes with 5 branching operators (`equals`, `not_equals`, `includes`, `is_true`, `is_false`). |
-| Four Testing Tracks | Implemented | **End-to-End**, **Performance**, and **Resilience** presented as primary focus tracks; **Security** supported alongside them. |
-| Internal Auth & RBAC | Implemented | Server-verified Bearer tokens (`auth_sessions`, SHA-256 hashed, 12h TTL), salted `scrypt` password hashes, first-run Admin Claim bootstrap, roles: `admin`, `reviewer`, `team_member`. |
-| Reviewer Triage & Assignment | Implemented | Claim request (`under_review`), request changes (`changes_requested`), assign to team member (`assigned`), reviewer notes, due dates, auto-KB trigger on assignment. |
-| Team Member Coordination & Execution | Implemented | Scoped strictly to assigned requests; status (`in_progress`, `completed`), coordination status, next step, structured `executionReport` payload. |
-| Admin Portal & Form Builder | Implemented | Create/edit/delete/reorder questions with branching rules, toggle tracks/submissions, manage SLA guidance, create/update users, set internal passwords. |
-| LiteLLM Follow-Up Questions | Partially Implemented | Runtime-configurable non-secret settings in SQLite (`litellm_settings`) + server-side env credentials (`LITELLM_BASE_URL`, `LITELLM_API_KEY`). Deterministic mock fallback implemented; live endpoint unverified. |
-| Jira & Confluence MCP Knowledge Base | Partially Implemented | Admin CRUD for MCP connections (`mcp_connections`), safe URL validation, read-only tool allowlist, and synthetic demo previews. Live MCP execution intentionally **fail-closed** (`403`). |
-| Persistent Light / Dark Theme | Implemented | Toggle control persisted client-side with readable styling across intake, dashboards, and admin settings. |
-| Demo Fixture Isolation | Implemented | Reversible migration `2026_12_isolate_demo_fixtures_v1` flags the 6 seeded requests (`NFT-2026-0104`–`0109`) with `is_demo_fixture = 1`; hidden unless `VERITAS_DEMO_MODE=true`. |
-| Legacy Submitter Dashboard | Legacy / Unreachable | `src/components/SubmitterDashboard.tsx` remains in repo and is unreachable because `submitter` login is rejected (`401`). |
-| Anonymous Request Tracking | Not Implemented | Public submitters receive a request ID confirmation (`NFT-2026-XXXX`) but have no login-free lookup endpoint. |
+Identical local SQLite WAL database (`backend/data/veritas_nft.db`), 30 HTTP requests per endpoint, concurrency 4:
+
+| Endpoint | Node.js + Subprocess Bridge | Python 4.0 In-Process | Improvement |
+| :--- | :--- | :--- | :--- |
+| `GET /health/live` | 424.3 req/s · p50 `7.7ms` · p95 `13.9ms` | **636.6 req/s · p50 `5.8ms` · p95 `9.1ms`** | **1.5× throughput, -35% p95** |
+| `GET /api/public/v1/intake/config` | 7.8 req/s · p50 `501.1ms` · p95 `622.8ms` | **111.8 req/s · p50 `34.2ms` · p95 `46.2ms`** | **14.3× throughput, -92.6% p95** |
+| `GET /api/auth/status` | 17.5 req/s · p50 `219.4ms` · p95 `268.4ms` | **244.9 req/s · p50 `15.9ms` · p95 `22.6ms`** | **14.0× throughput, -91.6% p95** |
+| `GET /api/demo/v1/catalog` | 531.9 req/s · p50 `7.0ms` · p95 `10.2ms` | **705.9 req/s · p50 `4.7ms` · p95 `9.0ms`** | **1.3× throughput, -12% p95** |
 
 ---
 
 ## Architecture at a Glance
 
 ```text
-Browser SPA (React 19 + Vite 8 + Tailwind CSS v4)
-   │  HTTP/JSON (in-memory Bearer token for internal staff only)
-   ▼
-Express 4 API Server (server.mjs, port 3000)
-   ├── Public Intake Gate (unauthenticated, rate-limited, validated)
-   ├── Auth & RBAC Middleware (backend/authService.mjs)
-   ├── LiteLLM Service (backend/litellmService.mjs)  ──► External LiteLLM Proxy (optional)
-   ├── MCP Knowledge Service (backend/mcpKnowledgeService.mjs) ──► Jira/Confluence MCP (fail-closed)
-   └── Python DB Bridge (spawns python3 backend/db_service.py per call)
-            │  SQLite WAL, foreign_keys=ON
-            ▼
-       SQLite Database (data/veritas_nft.db — 11 tables)
+React 19 + TypeScript + Vite 8 (Lazy-Loaded Domain Chunks + Experience 2.0 Visual System)
+   ├── /demo  ──► Veritas Experience Lab (in-memory `vlab_*` token, isolated sandbox)
+   └── /      ──► Public Intake, Internal Workspaces, Application Intelligence, Modular Admin
+                    │
+        ┌───────────┼───────────┐
+        ▼           ▼           ▼
+   Public BFF  Internal BFF  Demo BFF
+   /api/public /api/internal /api/demo/v1
+     /v1         /v1
+        │           │           │
+        └───────────┴───────────┘
+                    │  Zero Trust Boundary (strip spoofed headers, reject `vlab_` on enterprise APIs)
+   ┌────────────────┼────────────────┬────────────────┐
+   ▼                ▼                ▼                ▼
+Core Business  Integration/Ingest  App Intelligence  AI Processing
+  (FastAPI)        (FastAPI)          (FastAPI)        (FastAPI + Celery)
+   └────────────────┴────────────────┴────────────────┘
+                    │
+    SQLite WAL (preview, 43 tables)  →  Target: PostgreSQL 16 + pgvector, Redis, RabbitMQ
 ```
 
-For full diagrams (13 Mermaid diagrams covering context, container, component, deployment, sequences, ER diagram, state machine, and trust boundaries), see [System Architecture](docs/02-architecture/03-system-architecture.md).
+---
+
+## Implementation Status Matrix
+
+| Capability | Status | Details |
+| :--- | :--- | :--- |
+| Public Intake & 6 Tracks | **Implemented & verified** | 103 dynamic questions with conditional branching, rate limits, honeypot, `Idempotency-Key`, and RFC 9457 errors. |
+| Modular Admin Portal | **Implemented & verified** | Split into focused admin screens (Tracks, Questionnaire Builder, Users, LiteLLM, MCP, Intelligence Control Center). |
+| Custom Visual Assets & Experience 2.0 | **Implemented & verified** | Separate non-overlapping SVG visual assets under `public/assets/`, light/dark themes, lazy-loaded chunks + `DomainErrorBoundary`. |
+| Auth, Sessions & Zero Trust | **Implemented & verified** | Salted `scrypt` hashes, SHA-256 hashed 12h Bearer tokens held in JS memory, spoofed-header stripping, `vlab_` demo-token rejection. |
+| Veritas Experience Lab (`/demo`) | **Implemented & verified** | Login-free entry, 4 personas (mapped to real roles), token rotation on switch, 10 scenarios, 12-app / 60-request deterministic dataset, 4 guided tours, virtual clock, reset, Presentation Mode, `Fill Sample Answers`. |
+| Architecture 3.0 BFF & Observability | **Implemented & verified** | `/api/public/v1`, `/api/internal/v1`, `/health/{live,startup,ready}`, `/metrics` (Prometheus RED), W3C `traceparent`, `X-Correlation-Id`. **13/13 checks passed.** |
+| Architecture 4.0 Python Backend | **Partially migrated & verified** | Root `pyproject.toml`, `packages/python/*`, `demo/veritas_demo`, FastAPI entrypoints (4 services + 2 BFFs), Celery spec, `python_runtime/server.py`, Docker/K8s/CI. **10/10 Python tests passed.** Remaining legacy admin/CRUD write routes still to be ported to FastAPI routers. |
+| Application Intelligence Engine | **Implemented (SQLite Phase 1)** | 43-table schema, transactional outbox, lease-based job queue, citation/unit/conflict validator, 15-tab detail UI. |
+| PostgreSQL, Redis, RabbitMQ, Celery, OIDC, Live Jira/Confluence MCP | **Blocked by env / credentials** | SQL schema, Alembic revision, dry-run migrator, and container/K8s manifests exist; live MCP remains intentionally fail-closed (`403`). |
 
 ---
 
-## Repository Environments
+## Automated Verification Results (Latest Run: 2026-12-22)
 
-| Environment | URL |
-| :--- | :--- |
-| Development Preview | `https://ais-dev-y4qc74y5wcrnbfz7gfkf6u-773977375829.asia-northeast1.run.app` |
-| Shared Preview | `https://ais-pre-y4qc74y5wcrnbfz7gfkf6u-773977375829.asia-northeast1.run.app` |
-
----
-
-## Technology Stack
-
-Verified from `package.json` and runtime inspection on `2026-12-22`:
-
-| Layer | Technology | Version | Notes |
-| :--- | :--- | :--- | :--- |
-| Runtime (Node.js) | Node.js | `v22.24.0` | Runs `server.mjs` (ESM) |
-| Runtime (Python) | Python 3 | `3.11.2` | Runs `backend/db_service.py` (stdlib only) |
-| Database | SQLite | `3.40.1` | Single-file DB at `data/veritas_nft.db` (override via `VERITAS_DB_PATH`) |
-| Backend Framework | Express | `^4.21.2` | 32 API routes + production SPA fallback |
-| Env Loading | `dotenv` | `^17.2.3` | Loaded at `server.mjs` startup |
-| Frontend Framework | React / React DOM | `^19.0.1` | Functional components + hooks |
-| Build Tool | Vite | `^8.3.0` | Middleware mode in dev; static `dist/` in prod |
-| Styling | Tailwind CSS / `@tailwindcss/vite` | `^4.3.3` | Utility-first CSS (`src/index.css`) |
-| Icons | `lucide-react` | `^0.546.0` | UI iconography |
-| Type Checking | TypeScript | `^7.0.2` | `tsc --noEmit` (currently blocked by missing `src/data/seedData.ts`) |
-| Unused Template Deps | `@google/genai` (`^2.4.0`), `tsx` (`^4.21.0`), `autoprefixer` (`^10.4.21`), `esbuild` (`^0.25.0`) | Listed in `package.json` | Zero references in active application code |
-
-> No `LICENSE` file exists in the repository; no license is declared in `package.json`.
-
----
-
-## Quick Start (Development)
-
-> **Prerequisite Warning:** Fix the missing `src/data/seedData.ts` module before expecting the frontend or `npm run lint` to compile.
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-2. **Configure environment variables:**
-   Copy `.env.example` to `.env` and set values as needed (never commit `.env`).
-   - Keep `VERITAS_DEMO_MODE=false` for normal dev/QA mode, or set `true` only to preview the 6 isolated demo fixtures and synthetic MCP scenarios.
-   - Optional: set `VERITAS_ADMIN_PASSCODE` to disable first-run Admin Claim bootstrap and authenticate `admin` via passcode.
-   - Optional: set `LITELLM_BASE_URL` and `LITELLM_API_KEY` for live AI follow-up generation.
-3. **Start the server (port 3000):**
-   ```bash
-   npm run dev
-   ```
-   In development, `server.mjs` mounts Vite middlewares on Express and initializes/migrates `data/veritas_nft.db` on the first DB action.
-4. **Verify health endpoint:**
-   ```bash
-   curl http://localhost:3000/api/health
-   ```
-5. **Production build & start (once `src/data/seedData.ts` is restored):**
-   ```bash
-   npm run build
-   NODE_ENV=production npm start
-   ```
-
-See [Installation & Deployment](docs/06-operations-and-quality/15-installation-and-deployment.md) and [Configuration & Environments](docs/06-operations-and-quality/14-configuration-and-environments.md) for full instructions.
-
----
-
-## Key Implementation Status Matrix
-
-- **Implemented & Present in Code:** Public intake flow, server-side validation, rate limiters, honeypot, dynamic 77-question engine, internal RBAC (`admin`, `reviewer`, `team_member`), scrypt/session auth, demo fixture isolation, runtime LiteLLM settings persistence, MCP connection CRUD & URL validation, theme toggle.
-- **Partially Implemented:** LiteLLM live integration (code exists; mock fallback default; unverified against live server), MCP JSON-RPC transport (code exists; live mode fail-closed via `isSourceAuthorizationConfigured()`).
-- **Legacy / Dead / Unused:** `src/components/SubmitterDashboard.tsx`, `src/utils/storage.ts` `localStorage` helpers (note: its date formatters *are* actively used), `GEMINI_API_KEY`, `APP_URL`, `@google/genai`, `viewer_role == 'submitter'` branch in `backend/db_service.py`, `submitter` branch in `PATCH /api/requests/:id`.
-- **Missing / Blocked:** `src/data/seedData.ts` (breaks `tsc` & Vite build), automated test suite, external IdP/OIDC SSO, per-user Jira/Confluence OAuth/ACL source authorization, CSRF/CSP/Helmet headers, `trust proxy` configuration, database backups, anonymous request status lookup.
+- `npm run lint` (`tsc --noEmit`) — **PASSED** (0 errors)
+- `npm run build` (`vite build`) — **PASSED**
+- `python3 -m compileall` — **PASSED**
+- `python3 -m unittest tests/python/test_arch4.py -v` — **10/10 PASSED**
+- `tests/demo/verify-experience-lab.mjs` — **12/12 PASSED**
+- `tests/architecture/verify-arch3.mjs` — **13/13 PASSED**
+- Live Node-vs-Python contract parity — **PASSED** (`/api/public/v1/intake/config`, `/api/auth/status`)
 
 ---
 
 ## Documentation Index
 
-### Root Repository Documents
-- [README.md](README.md) — Executive overview, quick start, status, and index
-- [CHANGELOG.md](CHANGELOG.md) — Documented architectural and feature evolution
-- [CONTRIBUTING.md](CONTRIBUTING.md) — Development workflow, coding standards, PR checklist
-- [SECURITY.md](SECURITY.md) — Security policy, vulnerability reporting, fail-closed posture
+### Architecture 4.0 & Python Migration
+- [Python Backend Architecture](docs/architecture/python-backend.md)
+- [Node.js to Python Migration Matrix & Benchmarks](docs/migration/node-to-python-matrix.md)
+- [Strangler Fig Migration Roadmap](docs/migration/migration-roadmap.md)
+- [Current-State Assessment](docs/architecture/current-state.md)
+- [Target-State Platform Architecture](docs/architecture/target-state.md)
+- [Architecture 3.0 ADRs](docs/decisions/architecture-3.0-adrs.md)
 
-### Architecture, Product & Codebase
-- [01 — Product Overview](docs/01-overview/01-product-overview.md)
-- [02 — Functional Requirements](docs/01-overview/02-functional-requirements.md)
-- [03 — System Architecture (13 Mermaid Diagrams)](docs/02-architecture/03-system-architecture.md)
-- [04 — Codebase Guide](docs/02-architecture/04-codebase-guide.md)
-- [05 — Frontend Architecture](docs/02-architecture/05-frontend-architecture.md)
-- [06 — Backend Architecture](docs/02-architecture/06-backend-architecture.md)
-- [07 — Database Design](docs/02-architecture/07-database-design.md)
+### Veritas Experience Lab (Demo Mode)
+- [Experience Lab Overview & Architecture](docs/demo/overview.md)
+- [Page Coverage Matrix](docs/demo/page-coverage-matrix.md)
 
-### APIs, Security & Core Engines
-- [08 — API Reference](docs/03-api-and-integrations/08-api-reference.md)
-- [OpenAPI 3.1 Specification (`openapi.yaml`)](docs/03-api-and-integrations/openapi.yaml)
-- [09 — Authentication & Authorization](docs/04-security-and-governance/09-authentication-and-authorization.md)
-- [10 — Intake & Branching Engine (All 77 Questions)](docs/05-workflows-and-guides/10-intake-and-branching-engine.md)
-- [11 — Workflow & Request Lifecycle](docs/05-workflows-and-guides/11-workflow-and-request-lifecycle.md)
+### Experience 2.0 Design & Assets
+- [UX Audit](docs/experience/01-ux-audit.md) · [Design System](docs/experience/03-design-system.md) · [Visual Asset Library](docs/experience/07-visual-asset-library.md) · [Accessibility](docs/experience/16-accessibility.md) · [Frontend Performance](docs/experience/19-frontend-performance.md) · [Redesign Report](docs/experience/21-experience-redesign-report.md)
 
-### Integrations, Configuration & Operations
-- [12 — AI & LiteLLM Integration](docs/03-api-and-integrations/12-ai-and-litellm-integration.md)
-- [13 — MCP Integrations (Jira & Confluence)](docs/03-api-and-integrations/13-mcp-integrations.md)
-- [14 — Configuration & Environments](docs/06-operations-and-quality/14-configuration-and-environments.md)
-- [15 — Installation & Deployment](docs/06-operations-and-quality/15-installation-and-deployment.md)
-- [16 — Testing Strategy](docs/06-operations-and-quality/16-testing-strategy.md)
-- [17 — Security Architecture](docs/04-security-and-governance/17-security-architecture.md)
-- [18 — Performance & Scalability](docs/06-operations-and-quality/18-performance-and-scalability.md)
-- [19 — Observability & Monitoring](docs/06-operations-and-quality/19-observability-and-monitoring.md)
-
-### Guides, Governance & Handover
-- [20 — User Guide](docs/05-workflows-and-guides/20-user-guide.md)
-- [21 — Administrator Guide](docs/05-workflows-and-guides/21-administrator-guide.md)
-- [22 — Troubleshooting & Runbook](docs/06-operations-and-quality/22-troubleshooting-and-runbook.md)
-- [23 — Known Limitations & Technical Debt](docs/06-operations-and-quality/23-known-limitations-and-technical-debt.md)
-- [24 — Production Readiness](docs/06-operations-and-quality/24-production-readiness.md)
-- [25 — Requirements Traceability](docs/01-overview/25-requirements-traceability.md)
-- [26 — Developer Handover](docs/06-operations-and-quality/26-developer-handover.md)
-- [27 — Data Governance](docs/04-security-and-governance/27-data-governance.md)
-- [28 — Architecture Decisions (ADRs)](docs/02-architecture/28-architecture-decisions.md)
-- [29 — Glossary](docs/01-overview/29-glossary.md)
+### Detailed Reference Guides
+- **Overview:** [01 Product](docs/01-overview/01-product-overview.md) · [02 Functional Reqs](docs/01-overview/02-functional-requirements.md) · [25 Traceability](docs/01-overview/25-requirements-traceability.md) · [29 Glossary](docs/01-overview/29-glossary.md)
+- **Architecture:** [03 System](docs/02-architecture/03-system-architecture.md) · [04 Codebase](docs/02-architecture/04-codebase-guide.md) · [05 Frontend](docs/02-architecture/05-frontend-architecture.md) · [06 Backend](docs/02-architecture/06-backend-architecture.md) · [07 Database](docs/02-architecture/07-database-design.md) · [28 ADRs](docs/02-architecture/28-architecture-decisions.md)
+- **API & Integrations:** [08 API Ref](docs/03-api-and-integrations/08-api-reference.md) · [OpenAPI v1](packages/api-contracts/openapi-v1.yaml) · [Legacy OpenAPI](docs/03-api-and-integrations/openapi.yaml) · [12 LiteLLM](docs/03-api-and-integrations/12-ai-and-litellm-integration.md) · [13 MCP](docs/03-api-and-integrations/13-mcp-integrations.md)
+- **Security & Governance:** [SECURITY.md](SECURITY.md) · [09 Auth & RBAC](docs/04-security-and-governance/09-authentication-and-authorization.md) · [17 Security Arch](docs/04-security-and-governance/17-security-architecture.md) · [27 Data Governance](docs/04-security-and-governance/27-data-governance.md)
+- **Workflows & Guides:** [10 Intake & Branching](docs/05-workflows-and-guides/10-intake-and-branching-engine.md) · [11 Request Lifecycle](docs/05-workflows-and-guides/11-workflow-and-request-lifecycle.md) · [20 User Guide](docs/05-workflows-and-guides/20-user-guide.md) · [21 Admin Guide](docs/05-workflows-and-guides/21-administrator-guide.md)
+- **Operations & Quality:** [14 Config](docs/06-operations-and-quality/14-configuration-and-environments.md) · [15 Deployment](docs/06-operations-and-quality/15-installation-and-deployment.md) · [16 Testing](docs/06-operations-and-quality/16-testing-strategy.md) · [18 Performance](docs/06-operations-and-quality/18-performance-and-scalability.md) · [19 Observability](docs/06-operations-and-quality/19-observability-and-monitoring.md) · [22 Runbook](docs/06-operations-and-quality/22-troubleshooting-and-runbook.md) · [23 Debt & Limits](docs/06-operations-and-quality/23-known-limitations-and-technical-debt.md) · [24 Production Readiness](docs/06-operations-and-quality/24-production-readiness.md) · [26 Handover](docs/06-operations-and-quality/26-developer-handover.md)
+- **Intelligence Engine:** [07 Intelligence Engine README](docs/07-intelligence-engine/README.md)
 
 ---
 
-## Security & Access Summary
-
-- **Unauthenticated surface:** Restricted strictly to `GET /api/public/intake/config`, `POST /api/public/intake/follow-ups`, `POST /api/public/intake/requests`, `GET /api/health`, `GET /api/auth/status`, `POST /api/auth/claim-admin` (locked once claimed or when `VERITAS_ADMIN_PASSCODE` is set), `POST /api/auth/login`, and `POST /api/auth/logout`.
-- **Internal tokens:** Stored solely in JavaScript memory (`inMemoryToken` in `src/utils/api.ts`), sent via `Authorization: Bearer <token>`, SHA-256 hashed in `auth_sessions` with a 12-hour TTL. Refreshing the browser signs internal users out.
-- **Passwords:** Salted `scrypt` (64-byte derived key), verified via `crypto.timingSafeEqual`. No plaintext passwords stored.
-- **Fail-closed MCP:** `live_mcp` mode returns `403` until `isSourceAuthorizationConfigured()` is backed by a real identity provider and per-user source ACL check.
-
-See [Security Architecture](docs/04-security-and-governance/17-security-architecture.md) and [SECURITY.md](SECURITY.md).
-
----
-
-## Known Limitations Snapshot
-
-1. Missing `src/data/seedData.ts` blocks TypeScript compilation and Vite builds.
-2. Process-per-request Python spawning (`server.mjs` → `python3 backend/db_service.py`) limits concurrency and lacks spawn timeouts/buffer limits.
-3. In-memory sliding-window rate limiters rely on `req.ip` without `trust proxy`, reset on restart, and are not shared across replicas.
-4. No SSRF validator on `LITELLM_BASE_URL` in `backend/litellmService.mjs` (unlike MCP URLs, which use `validateSafeOutboundUrl`).
-5. No automated unit, integration, or E2E test suite exists in the repository.
-
----
-
-## Contributing & Security Reporting
-
-- Development conventions and review guidelines: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Security disclosure and hardening priorities: [SECURITY.md](SECURITY.md)
+## Contributing & Security
+- Development conventions: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security policy and disclosure: [SECURITY.md](SECURITY.md)

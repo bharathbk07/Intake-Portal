@@ -18,6 +18,7 @@ import {
   McpStatus,
 } from '../../types/portal';
 import { portalApi } from '../../utils/api';
+import { SourceSystemIcon } from '../ui/VisualHelpers';
 
 const EMPTY_CONN_DRAFT: McpConnectionInput = {
   name: '',
@@ -30,7 +31,15 @@ const EMPTY_CONN_DRAFT: McpConnectionInput = {
   enabled: true,
 };
 
-export function AdminMcpSettingsCard() {
+export function AdminMcpSettingsCard({
+  onStatusChange,
+}: {
+  onStatusChange?: (info: {
+    status: McpStatus | null;
+    settings: McpSettings;
+    connections: McpConnection[];
+  }) => void;
+}) {
   const [status, setStatus] = useState<McpStatus | null>(null);
   const [connections, setConnections] = useState<McpConnection[]>([]);
   const [draft, setDraft] = useState<McpSettings>({
@@ -90,6 +99,11 @@ export function AdminMcpSettingsCard() {
         });
         setJiraProjectsInput((res.settings.allowedJiraProjects || []).join(', '));
         setConfSpacesInput((res.settings.allowedConfluenceSpaces || []).join(', '));
+        onStatusChange?.({
+          status: res.status,
+          settings: res.settings,
+          connections: res.connections || [],
+        });
       })
       .catch(() => {
         if (active) setStatus(null);
@@ -97,7 +111,7 @@ export function AdminMcpSettingsCard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [onStatusChange]);
 
   const toggleTool = (toolId: string) => {
     setDraft((prev) => ({
@@ -183,6 +197,11 @@ export function AdminMcpSettingsCard() {
         : await portalApi.createMcpConnection(payload);
       setConnections(res.connections || []);
       setStatus(res.status);
+      onStatusChange?.({
+        status: res.status,
+        settings: draft,
+        connections: res.connections || [],
+      });
       setShowConnForm(false);
       setEditingConnId(null);
       setConnMsg(editingConnId ? 'MCP connection updated.' : 'MCP connection added.');
@@ -246,6 +265,11 @@ export function AdminMcpSettingsCard() {
       });
       setStatus(res.status);
       setConnections(res.connections || connections);
+      onStatusChange?.({
+        status: res.status,
+        settings: res.settings,
+        connections: res.connections || connections,
+      });
       setDraft({
         ...res.settings,
         enabled: Boolean(res.settings.enabled),
@@ -336,18 +360,18 @@ export function AdminMcpSettingsCard() {
             <button
               type="button"
               onClick={() => openNewConnection('jira')}
-              className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#334155]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#334155]"
             >
-              <Plus className="h-3 w-3" />
-              Add Jira
+              <SourceSystemIcon system="jira" size={14} />
+              <span>Add Jira</span>
             </button>
             <button
               type="button"
               onClick={() => openNewConnection('confluence')}
-              className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#334155]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#1E293B] px-2.5 py-1.5 text-[11px] font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F1F5F9] dark:hover:bg-[#334155]"
             >
-              <Plus className="h-3 w-3" />
-              Add Confluence
+              <SourceSystemIcon system="confluence" size={14} />
+              <span>Add Confluence</span>
             </button>
           </div>
         </div>
@@ -539,6 +563,7 @@ export function AdminMcpSettingsCard() {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      <SourceSystemIcon system={conn.connector} size={16} />
                       <span>{conn.name}</span>
                       <span className="font-mono text-[10px] uppercase text-[#1D4ED8] dark:text-[#60A5FA]">
                         {conn.connector}

@@ -1,5 +1,7 @@
 # 03 — System Architecture
 
+> **Current Snapshot (`2026-12-22`):** Diagrams below document the original Express monolith (`11` tables). The live schema now has **43 tables**, **Architecture 3.0** BFF/observability boundaries, **Experience Lab** (`/demo`), and **Architecture 4.0** Python-native services — see [Current State](../architecture/current-state.md), [Target State](../architecture/target-state.md), and [Python Backend Architecture](../architecture/python-backend.md).
+
 **Last Reviewed:** 2026-12-22  
 **Documentation Scope:** Current implemented system architecture (plus comparison to target production architecture) with all 13 required Mermaid diagrams grounded strictly in the repository source code.
 

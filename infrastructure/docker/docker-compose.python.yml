@@ -1,0 +1,147 @@
+# Veritas Architecture 4.0 — Python-Native Local Reference Stack (Docker Compose)
+# Production backend services run Python 3.12 + FastAPI + Uvicorn (zero Node.js runtime).
+# Do NOT commit secrets; export variables in shell or an untracked `.env` file.
+
+services:
+  public-bff:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_MODULE: gateways.public-bff.app.main:app
+        SERVICE_PORT: "8010"
+    environment:
+      CORE_BUSINESS_URL: http://core-business:8001
+      AI_PROCESSING_URL: http://ai-processing:8004
+      VERITAS_SERVICE_NAME: veritas-public-bff
+    ports: ["8010:8010"]
+    depends_on: [core-business, ai-processing]
+    restart: unless-stopped
+
+  internal-bff:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_MODULE: gateways.internal-bff.app.main:app
+        SERVICE_PORT: "8011"
+    environment:
+      CORE_BUSINESS_URL: http://core-business:8001
+      INTELLIGENCE_URL: http://application-intelligence:8003
+      VERITAS_SERVICE_NAME: veritas-internal-bff
+    ports: ["8011:8011"]
+    depends_on: [core-business, application-intelligence]
+    restart: unless-stopped
+
+  core-business:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_MODULE: services.core-business.app.main:app
+        SERVICE_PORT: "8001"
+    environment:
+      VERITAS_SERVICE_NAME: veritas-core-business
+      VERITAS_DB_ENGINE: postgres
+      VERITAS_DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-veritas}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-veritas}"
+      VERITAS_REDIS_URL: "redis://redis:6379/0"
+      VERITAS_AMQP_URL: "amqp://${RABBITMQ_USER:-veritas}:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}@rabbitmq:5672//"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  integration-ingestion:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_MODULE: services.integration-ingestion.app.main:app
+        SERVICE_PORT: "8002"
+    environment:
+      VERITAS_SERVICE_NAME: veritas-integration-ingestion
+      VERITAS_DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-veritas}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-veritas}"
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  application-intelligence:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_MODULE: services.application-intelligence.app.main:app
+        SERVICE_PORT: "8003"
+    environment:
+      VERITAS_SERVICE_NAME: veritas-application-intelligence
+      VERITAS_DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-veritas}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-veritas}"
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  ai-processing:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_MODULE: services.ai-processing.app.main:app
+        SERVICE_PORT: "8004"
+    environment:
+      VERITAS_SERVICE_NAME: veritas-ai-processing
+      LITELLM_BASE_URL: "${LITELLM_BASE_URL:-}"
+      LITELLM_API_KEY: "${LITELLM_API_KEY:-}"
+    restart: unless-stopped
+
+  celery-worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.python
+    command: ["celery", "-A", "services.ai-processing.app.workers.celery_app:create_celery_app()", "worker", "--loglevel=info", "-Q", "jira.sync,confluence.sync,ai.extract,knowledge.publish,demo.cleanup"]
+    environment:
+      VERITAS_AMQP_URL: "amqp://${RABBITMQ_USER:-veritas}:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}@rabbitmq:5672//"
+      VERITAS_REDIS_URL: "redis://redis:6379/1"
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-veritas}"
+      POSTGRES_USER: "${POSTGRES_USER:-veritas}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../migrations/postgres/001_domain_schemas.sql:/docker-entrypoint-initdb.d/001_domain_schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-veritas} -d ${POSTGRES_DB:-veritas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:-veritas}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD}"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

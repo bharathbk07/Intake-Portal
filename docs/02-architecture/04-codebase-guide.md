@@ -1,5 +1,7 @@
 # 04 — Codebase Guide
 
+> **Current Snapshot (`2026-12-22`):** `src/data/seedData.ts` is present and compiling cleanly. New modules added since this baseline include `packages/python/*`, `services/{core-business,integration-ingestion,application-intelligence,ai-processing}/`, `gateways/{public-bff,internal-bff,demo-bff}/`, `demo/veritas_demo/`, `python_runtime/server.py`, `tests/python/test_arch4.py`, `tests/demo/verify-experience-lab.mjs`, and `tests/architecture/verify-arch3.mjs`. See [README.md](../../README.md).
+
 **Last Reviewed:** 2026-12-22  
 **Documentation Scope:** Complete directory layout, module-by-module responsibilities, exact line counts, active vs. legacy status, and critical build blocker inventory.
 

@@ -1,5 +1,7 @@
 # 06 — Backend Architecture
 
+> **Current Status Banner (`2026-12-22`):** This document describes the original Express + Python subprocess bridge design. For the latest **Veritas Architecture 4.0 Python-native backend**, FastAPI microservices, in-process Python runtime (`python_runtime/server.py`), and measured benchmarks (**14.3× throughput on `/api/public/v1/intake/config`**), see [Python Backend Architecture](../architecture/python-backend.md) and [Node-to-Python Migration Matrix](../migration/node-to-python-matrix.md).
+
 **Last Reviewed:** 2026-12-22  
 **Documentation Scope:** Architecture of `server.mjs` and all 5 modules under `backend/`, request lifecycle pipeline, middleware, rate limiting, Python subprocess bridge, and error handling.
 

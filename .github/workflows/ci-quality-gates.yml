@@ -1,0 +1,62 @@
+name: Veritas Architecture 3.0 CI Quality Gates
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --no-audit --no-fund
+      - name: TypeScript typecheck
+        run: npm run lint
+      - name: Production Vite build
+        run: npm run build
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high || true
+
+  architecture-contracts:
+    runs-on: ubuntu-latest
+    needs: typecheck-and-build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm ci --no-audit --no-fund
+      - name: Run Architecture 3.0 contract & boundary verification
+        env:
+          VERITAS_DB_PATH: /tmp/veritas_ci_test.db
+          VERITAS_DISABLE_BG_WORKER: "true"
+        run: |
+          node server.mjs &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/architecture/verify-arch3.mjs
+
+  container-build-check:
+    runs-on: ubuntu-latest
+    needs: typecheck-and-build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production container image (no push)
+        run: docker build -f infrastructure/docker/Dockerfile -t veritas-nft:ci .

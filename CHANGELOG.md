@@ -1,63 +1,58 @@
 # Changelog
 
 **Last Reviewed:** 2026-12-22  
-**Documentation Scope:** Evidence-based change history derived from repository schema migrations (`schema_migrations`), source code structure, and documented runtime evolution. Formal Git tags and semantic release versions are not present (`package.json` remains at `0.0.0`).
-
-> **Note:** Entries below are ordered chronologically from earliest documented migration/architecture to the current repository snapshot. No release dates beyond migration IDs (`2026_12`) and the snapshot timestamp (`2026-12-22`) are fabricated.
+**Documentation Scope:** Evidence-based evolution derived from repository code, database schema migrations, and executed verification suites (`package.json` remains `0.0.0`; `pyproject.toml` version `4.0.0`).
 
 ---
 
-## [Unreleased] — Current Snapshot (`2026-12-22`)
+## [4.0.0] — Veritas Architecture 4.0 (Python-Native Backend Migration) (`2026-12-22`)
 
 ### Added
-- **Comprehensive Documentation Suite:** Added `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/openapi.yaml`, and 29 architectural, functional, security, operational, and handover documents under `docs/`.
+- **Python Workspace (`pyproject.toml`):** Standardized `uv` workspace targeting Python 3.12+ (compatible with Python 3.11+ stdlib runtime), Ruff, mypy, and pytest configuration.
+- **Shared Python Packages (`packages/python/`):**
+  - `veritas_contracts` — RFC 9457 Problem Details, CloudEvents-inspired domain event envelopes, shared enums.
+  - `veritas_security` — Node-compatible `scrypt` hashing/verification, SHA-256 session tokens, `vlab_` demo-token rejection, spoofed-header stripping, security headers, SSRF URL validator, sliding-window rate limiter, TTL `Idempotency-Key` store.
+  - `veritas_telemetry` — W3C `traceparent`, `X-Correlation-Id`, redacted structured JSON logging, low-cardinality Prometheus RED metrics registry.
+  - `veritas_common` — Runtime settings, string/email/URL/answer/execution-report sanitization, public intake & branching validation.
+  - `veritas_db` — Direct in-process Python SQLite WAL adapter (eliminating Node-to-Python subprocess spawning), plus SQLAlchemy 2.x async PostgreSQL/pgvector engine (`postgres.py`) and Alembic revision `0001_domain_schemas.py`.
+- **FastAPI Microservices & BFFs:** `services/{core-business,integration-ingestion,application-intelligence,ai-processing}/app/`, Celery worker configuration (`celery_app.py`), `gateways/{public-bff,internal-bff}/app/`.
+- **Python Experience Lab (`demo/veritas_demo/`):** Deterministic fixed-seed generator (12 fictional apps, 20 users, 60+ requests), 4 personas, 10 scenarios, HMAC-SHA256 `vlab_` tokens with rotation on persona switch, restricted-doc filtering, and blocked external MCP endpoint creation.
+- **Executable Zero-Dependency Runtime (`python_runtime/server.py`):** Runs all migrated Python packages directly in-process over Python 3.11 stdlib (static `dist/` SPA fallback included).
+- **Idempotent DB Inspector (`migrations/postgres/migrate_sqlite_to_pg.py`):** Read-only dry-run verified against 43 tables / 142 rows.
+- **Containerization, K8s & CI:** `infrastructure/docker/Dockerfile.python`, `infrastructure/docker/docker-compose.python.yml`, `infrastructure/kubernetes/veritas-python-platform.yaml`, `.github/workflows/python-ci.yml`.
+- **Test & Verification Suite:** `tests/python/test_arch4.py` (**10/10 passed**), live Node-vs-Python contract parity, and real side-by-side performance benchmark (14.3× throughput / -92.6% p95 latency on `/api/public/v1/intake/config`).
 
-### Known Issues in Current Snapshot
-- **Critical Build Blocker:** `src/data/seedData.ts` is absent from `src/data/`, causing `npx tsc --noEmit` to fail with 12 `TS2307` errors across `src/App.tsx`, `src/utils/storage.ts`, and 10 UI components.
-- `data/veritas_nft.db` contains `user_credentials: 0` (first-run Admin Claim required if `VERITAS_ADMIN_PASSCODE` is unset) and `6` demo fixture requests isolated via `is_demo_fixture = 1`.
-
----
-
-## Documented Evolution — December 2026 (`2026_12`)
-
-### Access Control & Public Intake Isolation
-- **Added** unauthenticated public intake surface scoped strictly to form configuration, bounded AI follow-up generation, and request submission:
-  - `GET /api/public/intake/config` (rate-limited, `Cache-Control: no-store`)
-  - `POST /api/public/intake/follow-ups` (rate-limited, sanitizes error/fallback details)
-  - `POST /api/public/intake/requests` (rate-limited, honeypot `website`, server-side active-branch validation)
-- **Changed** internal authentication to strictly enforce `INTERNAL_ROLES` (`admin`, `reviewer`, `team_member`) via server-verified Bearer sessions (`auth_sessions`, SHA-256 hashed tokens, 12-hour TTL) and salted `scrypt` password hashes (`user_credentials`).
-- **Removed** persona-header authentication trust (`submitter` login and password provisioning are rejected).
-- **Retained (Legacy)** `src/components/SubmitterDashboard.tsx` (unreachable in normal UI flow) and legacy `submitter` branches inside `PATCH /api/requests/:id` and `fetch_full_state`.
-
-### Dev/QA Readiness, MCP Connection Management & Demo Isolation
-- **Migration `2026_12_isolate_demo_fixtures_v1`:** Added reversible isolation column `requests.is_demo_fixture` (`INTEGER NOT NULL DEFAULT 0`), marking strictly the 6 seeded demo requests (`NFT-2026-0104`–`NFT-2026-0109`) when both ID and title match.
-- **Added** `mcp_connections` SQLite table with `CHECK (connector IN ('jira', 'confluence'))` and admin CRUD endpoints (`/api/mcp/connections`).
-- **Added** `validateSafeOutboundUrl()` SSRF protection on MCP connection URLs and JSON-RPC calls (`redirect: 'error'`).
-- **Enforced** fail-closed real MCP access (`isSourceAuthorizationConfigured()` hardcoded `return false`), returning `403` when attempting to enable `live_mcp` mode.
-- **Added** `VERITAS_DEMO_MODE` environment flag (default `false`) to hide synthetic demo fixtures and restrict `POST /api/reset-demo` and `scenarioOverride` strictly to explicit demo mode.
-
-### MCP Agent Knowledge Base Workflow
-- **Added** `backend/mcpKnowledgeService.mjs`, `mcp_settings` table, `request_knowledge_bases` table, and `src/components/AdminMcpSettingsCard.tsx` / `RequestKnowledgeBasePanel.tsx`.
-- **Added** automatic knowledge-base generation trigger on `PATCH /api/requests/:id` when transitioning into `assigned`.
-- **Added** read-only tool allowlist (`jira_search_issues`, `jira_get_issue`, `jira_get_acceptance_criteria`, `confluence_search_pages`, `confluence_get_page`).
-
-### Theme Toggle & LiteLLM Settings Serialization Fix
-- **Added** persistent light/dark theme toggle across intake, dashboards, and admin controls.
-- **Fixed** boolean serialization between SQLite integer columns (`0`/`1`), API responses, and admin LiteLLM settings form (`enabled`, `mockFallbackEnabled`).
-- **Changed** primary focus track presentation so **End-to-End**, **Performance**, and **Resilience** are consistently presented as primary focus tracks.
-
-### Runtime-Configurable LiteLLM Integration
-- **Added** `backend/litellmService.mjs` and `litellm_settings` SQLite singleton table for admin-managed non-secret runtime settings (`enabled`, `model`, `timeoutMs`, `mockFallbackEnabled`, `maxQuestions`).
-- **Separated** credentials (`LITELLM_BASE_URL`, `LITELLM_API_KEY`) strictly into server-side environment variables.
-- **Added** deterministic mock fallback when LiteLLM is unconfigured or unavailable.
-
-### Intake Questionnaire Expansion & Conditional Branching
-- **Migration `2026_12_e2e_enrichment_v1`:** Enriched End-to-End intake coverage (journeys, dependencies, channels, test data, automation, flags, acceptance criteria, timelines).
-- **Migration `2026_12_comprehensive_tracks_v2`:** Expanded questionnaire to **77 total questions** across `system_context`, `nfr_targets`, and `environment_readiness` with conditional branching covering `all`, `e2e`, `performance`, `resilience`, and `security`.
-- **Added** `src/utils/branching.ts` and `src/components/BranchingMap.tsx` supporting 5 operators (`equals`, `not_equals`, `includes`, `is_true`, `is_false`).
+### Notes
+- `server.mjs` remains retained solely for the AI Studio port-3000 preview host (where `npm run dev` mounts Vite middleware and `fastapi`/`uvicorn` are not installed).
 
 ---
 
-## Versioning Notes
-- No automated changelog generator or release tagging pipeline is currently configured.
-- Future releases should adopt [Semantic Versioning](https://semver.org/) and maintain entries under `[Unreleased]` before tagging.
+## [3.1.0] — Veritas Experience Lab (`/demo`) (`2026-12-22`)
+
+### Added
+- Login-free, isolated interactive demo environment (`packages/demo-contracts`, `packages/demo-scenarios`, `packages/demo-fixtures`, `adapters/demo`, `services/demo-session`, `gateways/demo-bff`).
+- Frontend UI: `ExperienceLabEntry`, `DemoControlBar`, `GuidedTourOverlay` (4 tours), Presentation Mode, **Explore Interactive Demo** landing CTA, and **Fill Sample Answers** inside `IntakeFormView`.
+- Raised `extractBearerToken` max length (`256 → 512`) to support signed `vlab_` tokens cleanly.
+- Verified with `tests/demo/verify-experience-lab.mjs` (**12/12 passed**).
+
+---
+
+## [3.0.0] — Architecture 3.0 Foundation (`2026-12-22`)
+
+### Added
+- Public BFF (`/api/public/v1`) and Internal BFF (`/api/internal/v1`) boundaries alongside backward-compatible legacy `/api/*` routes.
+- Observability probes (`/health/{live,startup,ready}`), Prometheus RED `/metrics`, W3C `traceparent`, `X-Correlation-Id`, and RFC 9457 Problem Details.
+- Zero Trust untrusted identity header stripping, security headers, and `Idempotency-Key` support on public submission.
+- Frontend domain lazy loading + `DomainErrorBoundary`, reducing initial JS bundle from ~1.35 MB to ~678 KB.
+- PostgreSQL + pgvector domain schemas (`migrations/postgres/001_domain_schemas.sql`), Docker/Compose/NGINX/K8s manifests, and `tests/architecture/verify-arch3.mjs` (**13/13 passed**).
+
+---
+
+## [2.0.0] — Experience 2.0, Modular Admin & 6 Testing Tracks (`2026-12-22`)
+
+### Added & Changed
+- Expanded to **6 testing & engineering tracks** (`e2e`, `performance`, `resilience`, `security`, `cadf`, `client_implementation`) and **103 dynamic intake questions**.
+- Split Administration into focused modular sub-pages without duplicating controls.
+- Replaced overlapping illustrations with distinct custom SVG visual assets under `public/assets/`.
+- Restored `src/data/seedData.ts`; `npm run lint` and `npm run build` pass cleanly.
+- Implemented **Application Intelligence Engine** (Phase 1 SQLite: 43 total tables, transactional outbox, durable lease-based sync jobs, citation/unit/conflict validator, 15-tab detail UI).

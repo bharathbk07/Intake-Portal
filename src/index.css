@@ -5,26 +5,109 @@
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-veritas-navy: #172554;
+  --color-veritas-blue: #2563EB;
+  --color-veritas-violet: #7C3AED;
+  --color-veritas-teal: #0D9488;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Core Brand & Intelligence */
+  --v-navy: #172554;
+  --v-primary: #2563EB;
+  --v-primary-hover: #1D4ED8;
+  --v-primary-soft: #EFF6FF;
+  --v-violet: #7C3AED;
+  --v-violet-soft: #F5F3FF;
+  --v-teal: #0D9488;
+  --v-teal-soft: #F0FDFA;
+
+  /* Semantic Status */
+  --v-success: #16A34A;
+  --v-success-text: #15803D;
+  --v-warning: #D97706;
+  --v-warning-text: #B45309;
+  --v-danger: #DC2626;
+  --v-danger-text: #B91C1C;
+
+  /* Surfaces & Borders */
+  --v-canvas: #F8FAFC;
+  --v-surface: #FFFFFF;
+  --v-surface-muted: #F1F5F9;
+  --v-surface-elevated: #FFFFFF;
+  --v-border: #E2E8F0;
+  --v-border-strong: #CBD5E1;
+
+  /* Typography */
+  --v-text: #0F172A;
+  --v-text-secondary: #475569;
+  --v-text-muted: #64748B;
+
+  /* Density Tokens */
+  --v-card-pad: 1.25rem;
+  --v-row-py: 0.75rem;
+  --v-section-gap: 1.5rem;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --v-navy: #93C5FD;
+  --v-primary: #3B82F6;
+  --v-primary-hover: #60A5FA;
+  --v-primary-soft: rgba(29, 78, 216, 0.2);
+  --v-violet: #A78BFA;
+  --v-violet-soft: rgba(124, 58, 237, 0.18);
+  --v-teal: #2DD4BF;
+  --v-teal-soft: rgba(13, 148, 136, 0.18);
+
+  --v-success: #22C55E;
+  --v-success-text: #86EFAC;
+  --v-warning: #F59E0B;
+  --v-warning-text: #FCD34D;
+  --v-danger: #EF4444;
+  --v-danger-text: #FCA5A5;
+
+  --v-canvas: #0B1120;
+  --v-surface: #0F172A;
+  --v-surface-muted: #162033;
+  --v-surface-elevated: #1E293B;
+  --v-border: #1E293B;
+  --v-border-strong: #334155;
+
+  --v-text: #F1F5F9;
+  --v-text-secondary: #CBD5E1;
+  --v-text-muted: #94A3B8;
+}
+
+[data-density="compact"] {
+  --v-card-pad: 0.875rem;
+  --v-row-py: 0.5rem;
+  --v-section-gap: 1rem;
+}
+
+/* Veritas Experience Lab — Optional Presentation Mode */
+[data-presentation="true"] aside[class*="lg:block"] {
+  display: none !important;
+}
+[data-presentation="true"] main {
+  max-width: 1400px !important;
+}
+[data-presentation="true"] h1 {
+  font-size: 2rem !important;
+  line-height: 1.15 !important;
 }
 
 @layer base {
-  :root {
-    color-scheme: light;
-  }
-
-  :root.dark {
-    color-scheme: dark;
-  }
-
   body {
     font-family: var(--font-sans);
-    background-color: #F8FAFC;
-    color: #0F172A;
-  }
-
-  .dark body {
-    background-color: #0B1120;
-    color: #F1F5F9;
+    background-color: var(--v-canvas);
+    color: var(--v-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, .font-display {
@@ -33,5 +116,52 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--v-primary);
+    outline-offset: 2px;
+  }
+}
+
+.v-card {
+  background-color: var(--v-surface);
+  border: 1px solid var(--v-border);
+  border-radius: 0.75rem;
+}
+
+.v-card-pad {
+  padding: var(--v-card-pad);
+}
+
+.v-row-py {
+  padding-top: var(--v-row-py);
+  padding-bottom: var(--v-row-py);
+}
+
+@keyframes veritas-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.v-animate-in {
+  animation: veritas-fade-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-animate-in {
+    animation: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

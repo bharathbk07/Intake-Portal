@@ -2,10 +2,12 @@ const TRACK_ID_RE = /^[a-z][a-z0-9_-]{1,31}$/;
 const VALID_TYPES = new Set(['text', 'textarea', 'select']);
 
 const TRACK_LABELS = {
-  e2e: 'End-to-End Systems Testing',
-  performance: 'Performance & Load Testing',
+  e2e: 'End-to-End Quality Engineering',
+  performance: 'Performance Engineering',
   resilience: 'Resilience & Chaos Engineering',
   security: 'Security & Penetration Audit',
+  cadf: 'CADF Testing & Engineering',
+  client_implementation: 'Client Implementation Testing & Engineering',
 };
 
 function normalizeCategoryId(raw) {
@@ -359,6 +361,65 @@ export function buildMockFollowUps(payload, entries, reasonMessage, maxQuestions
       reason: 'Keeps turnaround fast if release-blocking findings surface.',
       type: 'text',
       placeholder: 'e.g. @app-lead with 24h remediation SLA prior to go-live',
+      required: false,
+    });
+  } else if (category === 'cadf') {
+    questions.push({
+      id: 'ai-cadf-version-compat',
+      label: 'Are existing downstream consumers backward-compatible with the proposed CADF schema/adapter changes?',
+      reason: 'Prevents breaking SIEM or compliance pipelines during rollout and guides contract engineering.',
+      type: 'select',
+      options: [
+        'Strictly backward-compatible (additive fields only)',
+        'Requires versioned topic / dual-write migration',
+        'Breaking change with coordinated consumer cutover',
+        'Needs verification during discovery',
+      ],
+      required: false,
+    });
+    questions.push({
+      id: 'ai-cadf-engineering-gaps',
+      label: 'Which custom validators, collectors, or CI plugins need to be engineered before automated runs can begin?',
+      reason: 'Distinguishes build/engineering effort from validation execution when assigning specialists.',
+      type: 'textarea',
+      placeholder: 'e.g. Build JSON schema lint plugin + mock SIEM ingestion sink for staging CI',
+      required: false,
+    });
+    questions.push({
+      id: 'ai-cadf-evidence-retention',
+      label: 'What artifact format and owner are required for final compliance/audit sign-off?',
+      reason: 'Ensures generated evidence packages match auditor expectations on the first pass.',
+      type: 'text',
+      placeholder: 'e.g. Signed JSON/PDF evidence bundle stored in compliance vault; owner: @grc-lead',
+      required: false,
+    });
+  } else if (category === 'client_implementation') {
+    questions.push({
+      id: 'ai-ci-client-readiness',
+      label: 'Which client-side dependencies or credentials are still outstanding before engineering/SIT can start?',
+      reason: 'Surfaces external onboarding blockers early so the launch timeline stays protected.',
+      type: 'textarea',
+      placeholder: 'e.g. Client OIDC metadata, egress IP allowlist, sample legacy CSV export',
+      required: false,
+    });
+    questions.push({
+      id: 'ai-ci-reusable-patterns',
+      label: 'Can this client adapter or configuration reuse existing templates, or does it require bespoke engineering?',
+      reason: 'Helps reviewers accurately estimate custom engineering vs. standard onboarding effort.',
+      type: 'select',
+      options: [
+        'Standard configuration template only',
+        'Template + minor mapping/transform extension',
+        'Bespoke custom adapter or workflow build',
+      ],
+      required: false,
+    });
+    questions.push({
+      id: 'ai-ci-handover-owner',
+      label: 'Which Support / Ops team will own post-launch monitoring and runbooks after hypercare ends?',
+      reason: 'Ensures operational handover engineering artifacts reach the right owning team.',
+      type: 'text',
+      placeholder: 'e.g. Enterprise Client Ops (#client-ops) with PagerDuty escalation policy',
       required: false,
     });
   } else {

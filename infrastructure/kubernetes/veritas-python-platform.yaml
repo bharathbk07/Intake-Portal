@@ -1,0 +1,157 @@
+# Veritas Architecture 4.0 — Kubernetes / OpenShift Python Microservices Manifests
+# OpenShift SCC compatible: runAsNonRoot, no fixed runAsUser, drop ALL caps, seccomp RuntimeDefault,
+# default-deny NetworkPolicy, explicit probes, resource limits, and KEDA-ready queue scaling note.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veritas-python
+  labels:
+    app.kubernetes.io/part-of: veritas-nft
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: veritas-python
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: public-bff
+  namespace: veritas-python
+  labels: { app: public-bff, tier: bff }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: public-bff } }
+  template:
+    metadata:
+      labels: { app: public-bff, tier: bff }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: public-bff
+          image: ghcr.io/your-org/veritas-public-bff:4.0.0
+          ports: [{ name: http, containerPort: 8010 }]
+          env:
+            - { name: SERVICE_MODULE, value: "gateways.public-bff.app.main:app" }
+            - { name: SERVICE_PORT, value: "8010" }
+            - { name: CORE_BUSINESS_URL, value: "http://core-business:8001" }
+            - { name: AI_PROCESSING_URL, value: "http://ai-processing:8004" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          resources:
+            requests: { cpu: "200m", memory: "256Mi" }
+            limits: { cpu: "1000m", memory: "512Mi" }
+          readinessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 20
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-business
+  namespace: veritas-python
+  labels: { app: core-business, tier: service }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: core-business } }
+  template:
+    metadata:
+      labels: { app: core-business, tier: service }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: core-business
+          image: ghcr.io/your-org/veritas-core-business:4.0.0
+          ports: [{ name: http, containerPort: 8001 }]
+          env:
+            - { name: SERVICE_MODULE, value: "services.core-business.app.main:app" }
+            - { name: SERVICE_PORT, value: "8001" }
+            - { name: VERITAS_DB_ENGINE, value: "postgres" }
+          envFrom:
+            - secretRef: { name: veritas-python-secrets, optional: false }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          resources:
+            requests: { cpu: "250m", memory: "384Mi" }
+            limits: { cpu: "1000m", memory: "768Mi" }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            periodSeconds: 20
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: celery-worker
+  namespace: veritas-python
+  labels: { app: celery-worker, tier: worker }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: celery-worker } }
+  template:
+    metadata:
+      labels: { app: celery-worker, tier: worker }
+      annotations:
+        veritas.io/scaling-signal: "rabbitmq-queue-depth-oldest-message-age"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: worker
+          image: ghcr.io/your-org/veritas-ai-worker:4.0.0
+          command: ["celery", "-A", "services.ai-processing.app.workers.celery_app:create_celery_app()", "worker", "--loglevel=info", "-Q", "jira.sync,confluence.sync,ai.extract,knowledge.publish,demo.cleanup"]
+          envFrom:
+            - secretRef: { name: veritas-python-secrets, optional: false }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          resources:
+            requests: { cpu: "500m", memory: "512Mi" }
+            limits: { cpu: "2000m", memory: "1536Mi" }
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: public-bff, namespace: veritas-python }
+spec:
+  selector: { app: public-bff }
+  ports: [{ name: http, port: 8010, targetPort: http }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: core-business, namespace: veritas-python }
+spec:
+  selector: { app: core-business }
+  ports: [{ name: http, port: 8001, targetPort: http }]
+---
+# Scale Celery workers via KEDA ScaledObject on RabbitMQ queue depth & oldest message age
+# rather than CPU alone. Never commit secrets inside manifests.

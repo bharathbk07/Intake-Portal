@@ -1,13 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
   Clock,
   Edit3,
+  Gauge,
   GitBranch,
+  Layers,
   MessageSquarePlus,
   Play,
+  Server,
   ShieldAlert,
   Sparkles,
   UserCheck,
@@ -29,7 +33,11 @@ import { computeRequestBranchTrace } from '../../utils/branching';
 import { formatDateTime, formatShortDate } from '../../utils/storage';
 import { BranchingMap } from '../intake/BranchingMap';
 import { RequestKnowledgeBasePanel } from './RequestKnowledgeBasePanel';
+import { RequestIntelligencePanel } from '../intelligence/RequestIntelligencePanel';
 import { PriorityText, StatusIndicator } from '../common/StatusIndicator';
+import { getTrackVisual } from '../ui/veritasAssets';
+import { VeritasAssetImage } from '../ui/VeritasPrimitives';
+import { getTrackAccent, getTrackIcon, SeverityBreakdownBar } from '../ui/VisualHelpers';
 
 interface RequestDetailDrawerProps {
   request: IntakeRequest;
@@ -178,9 +186,74 @@ export function RequestDetailDrawer({
         id,
         label: q?.label ?? id,
         value: val,
+        category: q?.categoryScope ?? 'all',
+        section: q?.section ?? '',
       };
     });
   }, [questions, request.answers]);
+
+  const groupedResponseSections = useMemo(() => {
+    const context: typeof answeredEntries = [];
+    const trackSpecific: typeof answeredEntries = [];
+    const envReadiness: typeof answeredEntries = [];
+    for (const entry of answeredEntries) {
+      const hay = `${entry.id} ${entry.label} ${entry.section}`.toLowerCase();
+      if (
+        hay.includes('env') ||
+        hay.includes('readiness') ||
+        hay.includes('data') ||
+        hay.includes('monitor') ||
+        hay.includes('observab') ||
+        hay.includes('telemetry') ||
+        hay.includes('access') ||
+        hay.includes('credential') ||
+        hay.includes('sign-off') ||
+        hay.includes('signoff')
+      ) {
+        envReadiness.push(entry);
+      } else if (entry.category !== 'all') {
+        trackSpecific.push(entry);
+      } else {
+        context.push(entry);
+      }
+    }
+    return [
+      { id: 'context', title: 'System Context & Scope', icon: Layers, items: context },
+      {
+        id: 'track',
+        title: `${getTrackMeta(request.category, orderedTracks).shortLabel} Requirements`,
+        icon: Gauge,
+        items: trackSpecific,
+      },
+      { id: 'env', title: 'Environment, Data & Readiness', icon: Server, items: envReadiness },
+    ].filter((group) => group.items.length > 0);
+  }, [answeredEntries, orderedTracks, request.category]);
+
+  const extractedHighlights = useMemo(() => {
+    const metricMatcher =
+      /(tps|rps|concurrent|peak\s+user|p95|p99|latency|response\s+time|rto|rpo|throughput|availability|sla|slo|target\s+date)/i;
+    return answeredEntries
+      .filter((entry) => {
+        if (typeof entry.value === 'boolean') return false;
+        const formatted = Array.isArray(entry.value)
+          ? entry.value.join(', ')
+          : String(entry.value ?? '').trim();
+        return Boolean(formatted) && formatted.length <= 48 && metricMatcher.test(entry.label);
+      })
+      .slice(0, 4)
+      .map((entry) => ({
+        id: entry.id,
+        label: entry.label.length > 36 ? `${entry.label.slice(0, 35)}…` : entry.label,
+        value: Array.isArray(entry.value) ? entry.value.join(' · ') : String(entry.value),
+      }));
+  }, [answeredEntries]);
+
+  const trackMeta = useMemo(
+    () => getTrackMeta(request.category, orderedTracks),
+    [request.category, orderedTracks],
+  );
+  const TrackIcon = getTrackIcon(request.category, trackMeta.label);
+  const trackAccent = getTrackAccent(request.category, trackMeta.label);
 
   const canReview =
     (currentRole === 'reviewer' || currentRole === 'admin') &&
@@ -251,28 +324,40 @@ export function RequestDetailDrawer({
     >
       <div className="flex h-full w-full max-w-3xl flex-col border-l border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] shadow-xl">
         <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-6 py-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
-              <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-                {request.id}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{getTrackMeta(request.category, orderedTracks).label}</span>
-              <span aria-hidden="true">·</span>
-              <PriorityText priority={request.priority} />
+          <div className="flex min-w-0 items-start gap-3.5">
+            <div className="hidden h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F4F7FC] sm:block dark:border-[#1E293B] dark:bg-[#111C33]">
+              <VeritasAssetImage
+                src={getTrackVisual(request.category, trackMeta.label)}
+                alt={trackMeta.label}
+                className="h-full w-full object-cover dark:opacity-90"
+              />
             </div>
-            <h2 className="mt-1.5 text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{request.title}</h2>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <StatusIndicator status={request.status} />
-              <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                Submitted by <strong className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{request.submitterName}</strong>
-                {request.assigneeName && (
-                  <>
-                    <span className="mx-1.5" aria-hidden="true">·</span>
-                    Assigned to <strong className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{request.assigneeName}</strong>
-                  </>
-                )}
-              </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+                  {request.id}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <TrackIcon className="h-3.5 w-3.5 shrink-0" style={{ color: trackAccent }} aria-hidden="true" />
+                  <span>{trackMeta.label}</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <PriorityText priority={request.priority} />
+              </div>
+              <h2 className="mt-1 text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{request.title}</h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                <StatusIndicator status={request.status} />
+                <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  Submitted by <strong className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{request.submitterName}</strong>
+                  {request.assigneeName && (
+                    <>
+                      <span className="mx-1.5" aria-hidden="true">·</span>
+                      Assigned to <strong className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{request.assigneeName}</strong>
+                    </>
+                  )}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -418,6 +503,24 @@ export function RequestDetailDrawer({
               </div>
             </div>
           </div>
+
+          {extractedHighlights.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {extractedHighlights.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 dark:border-[#1E293B] dark:bg-[#0F172A]"
+                >
+                  <div className="truncate text-[10px] font-medium uppercase tracking-wide text-[#64748B] dark:text-[#94A3B8]">
+                    {item.label}
+                  </div>
+                  <div className="mt-1 truncate font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {item.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {canCoordinate && (
             <section className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-5">
@@ -593,7 +696,10 @@ export function RequestDetailDrawer({
           {(currentRole === 'reviewer' ||
             currentRole === 'admin' ||
             (currentRole === 'team_member' && request.assigneeId === currentUser.id)) && (
-            <RequestKnowledgeBasePanel request={request} />
+            <>
+              <RequestIntelligencePanel request={request} />
+              <RequestKnowledgeBasePanel request={request} />
+            </>
           )}
 
           {canExecute && (
@@ -662,6 +768,12 @@ export function RequestDetailDrawer({
                     </div>
                   </div>
                 </div>
+
+                {(findings.critical > 0 || findings.high > 0 || findings.medium > 0 || findings.low > 0) && (
+                  <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#1E293B] dark:bg-[#0B1120]">
+                    <SeverityBreakdownBar findings={findings} />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]">
@@ -756,11 +868,8 @@ export function RequestDetailDrawer({
                     </p>
                   </div>
                 )}
-                <div className="flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] dark:border-[#1E293B] pt-3 font-mono text-[#334155] dark:text-[#CBD5E1] tabular-nums">
-                  <span>Critical: {request.executionReport.findings.critical}</span>
-                  <span>High: {request.executionReport.findings.high}</span>
-                  <span>Medium: {request.executionReport.findings.medium}</span>
-                  <span>Low: {request.executionReport.findings.low}</span>
+                <div className="border-t border-[#E2E8F0] dark:border-[#1E293B] pt-3">
+                  <SeverityBreakdownBar findings={request.executionReport.findings} />
                 </div>
               </div>
             </section>
@@ -892,54 +1001,84 @@ export function RequestDetailDrawer({
                 />
               </div>
             ) : (
-              <dl className="mt-3 divide-y divide-[#F1F5F9] dark:divide-[#1E293B]/70">
-                {answeredEntries.map((entry) => (
-                  <div key={entry.id} className="py-3 first:pt-1 last:pb-1">
-                    <dt className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">{entry.label}</dt>
-                    <dd className="mt-1 text-sm text-[#0F172A] dark:text-[#F1F5F9]">
-                      {Array.isArray(entry.value)
-                        ? entry.value.length > 0
-                          ? entry.value.join(' · ')
-                          : '—'
-                        : typeof entry.value === 'boolean'
-                          ? entry.value
-                            ? 'Confirmed (Yes)'
-                            : 'Not confirmed (No)'
-                          : entry.value || '—'}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="mt-4 space-y-4">
+                {groupedResponseSections.map((group) => {
+                  const GroupIcon = group.icon;
+                  return (
+                    <div
+                      key={group.id}
+                      className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]/60 dark:border-[#1E293B] dark:bg-[#0B1120]/60"
+                    >
+                      <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white/80 px-3.5 py-2 dark:border-[#1E293B] dark:bg-[#0F172A]/80">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          <GroupIcon className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                          {group.title}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                          {group.items.length} answer{group.items.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <dl className="divide-y divide-[#E2E8F0]/70 px-3.5 dark:divide-[#1E293B]/70">
+                        {group.items.map((entry) => (
+                          <div key={entry.id} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-12 sm:gap-3">
+                            <dt className="text-xs font-medium text-[#64748B] sm:col-span-5 dark:text-[#94A3B8]">
+                              {entry.label}
+                            </dt>
+                            <dd className="text-xs text-[#0F172A] sm:col-span-7 sm:text-sm dark:text-[#F1F5F9]">
+                              {Array.isArray(entry.value)
+                                ? entry.value.length > 0
+                                  ? entry.value.join(' · ')
+                                  : '—'
+                                : typeof entry.value === 'boolean'
+                                  ? entry.value
+                                    ? 'Confirmed (Yes)'
+                                    : 'Not confirmed (No)'
+                                  : entry.value || '—'}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </section>
 
           <section className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-5">
-            <h3 className="border-b border-[#E2E8F0] dark:border-[#1E293B] pb-3 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              Activity & Audit Trail
+            <h3 className="flex items-center gap-2 border-b border-[#E2E8F0] dark:border-[#1E293B] pb-3 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              <Activity className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+              <span>Activity &amp; Audit Trail</span>
             </h3>
-            <ul className="mt-3 space-y-3">
-              {[...request.activityLog].reverse().map((event) => (
-                <li key={event.id} className="flex items-start gap-3 text-xs">
-                  <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#94A3B8] dark:text-[#64748B]" />
+            <ol className="relative mt-4 space-y-4 border-l border-[#E2E8F0] pl-5 dark:border-[#1E293B]">
+              {[...request.activityLog].reverse().map((event, idx) => (
+                <li key={event.id} className="relative text-xs">
+                  <span
+                    className={`absolute -left-[25px] top-1 flex h-2.5 w-2.5 rounded-full ring-4 ring-white dark:ring-[#0F172A] ${
+                      idx === 0 ? 'bg-[#2563EB]' : 'bg-[#94A3B8] dark:bg-[#475569]'
+                    }`}
+                    aria-hidden="true"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{event.action}</span>
-                      <span className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{event.action}</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
                         {formatDateTime(event.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[#64748B] dark:text-[#94A3B8]">
+                    <div className="mt-0.5 capitalize text-[#64748B] dark:text-[#94A3B8]">
                       {event.actorName} · {event.actorRole.replace('_', ' ')}
                     </div>
                     {event.comment && (
-                      <p className="mt-1 rounded bg-[#F8FAFC] dark:bg-[#0B1120] px-2.5 py-1.5 text-[#334155] dark:text-[#CBD5E1]">
+                      <p className="mt-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[#334155] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#CBD5E1]">
                         {event.comment}
                       </p>
                     )}
                   </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </section>
         </div>
       </div>

@@ -5,6 +5,13 @@ import sqlite3
 import sys
 from datetime import datetime, timezone
 
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
+
+from intelligence_ops import enqueue_outbox_for_request, handle_intel_action
+from intelligence_schema import init_intelligence_schema
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 DB_PATH = os.environ.get("VERITAS_DB_PATH") or os.path.join(DATA_DIR, "veritas_nft.db")
@@ -228,18 +235,18 @@ def ensure_demo_fixture_isolation_migration(conn: sqlite3.Connection) -> None:
 DEFAULT_TEST_TRACKS = [
     (
         "e2e",
-        "End-to-End Systems Testing",
-        "End-to-End",
-        "Cross-service journeys, browser/API channels, partner sandboxes, test data readiness, and release acceptance gates.",
+        "End-to-End Quality Engineering",
+        "E2E Quality Eng.",
+        "End-to-end automation engineering, cross-service quality gates, contract/service virtualization, test data tooling, and release acceptance validation.",
         1,
         1,
         1,
     ),
     (
         "performance",
-        "Performance & Load Testing",
-        "Performance",
-        "Peak throughput, p95/p99 latency SLOs, soak endurance, spike bursts, autoscaling, and capacity pass/fail gates.",
+        "Performance Engineering",
+        "Performance Eng.",
+        "Capacity modeling, load harness engineering, profiling & bottleneck tuning, SLO latency/throughput validation, autoscaling, and observability gates.",
         1,
         1,
         2,
@@ -248,7 +255,7 @@ DEFAULT_TEST_TRACKS = [
         "resilience",
         "Resilience & Chaos Engineering",
         "Resilience",
-        "RTO/RPO objectives, fault injection drills, failover validation, steady-state signals, and blast-radius guardrails.",
+        "RTO/RPO objectives, fault injection engineering, failover drills, steady-state signals, and blast-radius guardrails.",
         1,
         1,
         3,
@@ -257,10 +264,28 @@ DEFAULT_TEST_TRACKS = [
         "security",
         "Security & Penetration Audit",
         "Security",
-        "Attack surface reviews, OAuth/RBAC tenant isolation, compliance threat focus, prior scans, and severity gates.",
+        "Attack surface reviews, OAuth/RBAC tenant isolation, compliance threat focus, prior scans, remediation verification, and severity gates.",
         0,
         1,
         4,
+    ),
+    (
+        "cadf",
+        "CADF Testing & Engineering",
+        "CADF",
+        "CADF framework & adapter engineering, audit/control event instrumentation, automated compliance verification, pipeline validation, and drift testing.",
+        1,
+        1,
+        5,
+    ),
+    (
+        "client_implementation",
+        "Client Implementation Testing & Engineering",
+        "Client Impl.",
+        "Client onboarding engineering, custom API/config integrations, data migration & reconciliation, SIT/UAT validation, cutover readiness, and handover.",
+        1,
+        1,
+        6,
     ),
 ]
 
@@ -608,26 +633,65 @@ COMPREHENSIVE_TRACK_QUESTIONS = [
 ]
 
 
+QUALITY_ENGINEERING_TRACK_QUESTIONS = [
+    # --- Additional Engineering Questions for End-to-End Quality Engineering (e2e) ---
+    ("q-e2e-eng-deliverables", "nfr_targets", "e2e", "Quality Engineering Deliverables in Scope", "Select both engineering builds and testing execution workstreams needed.", None, "multiselect", ["Automation Framework / Harness", "CI/CD Quality Gate Integration", "Service Virtualization / Mocks", "Test Data Provisioning Tooling", "Manual & Exploratory Verification", "Defect Root-Cause Analysis"], 1, 1, 31, 0, None),
+    ("q-e2e-ci-gate", "nfr_targets", "e2e", "CI/CD Pipeline, Reporting & Quality Gate Expectations", "Describe target pipelines (e.g. GitHub Actions, Jenkins), flake thresholds, or dashboard integrations to engineer.", "e.g. PR smoke suite < 10m; nightly regression to Allure/Grafana; auto-block merge on P0 failure", "textarea", None, 0, 1, 32, 0, None),
+
+    # --- Additional Engineering Questions for Performance Engineering (performance) ---
+    ("q-perf-eng-deliverables", "nfr_targets", "performance", "Performance Engineering Deliverables in Scope", "Specify engineering and optimization activities alongside load testing execution.", None, "multiselect", ["Load Generator / Script Engineering", "APM / Profiling Instrumentation", "Query / Cache / JVM Tuning", "Capacity & Cost Modeling", "Autoscaling Policy Optimization", "Benchmark & Sign-Off Execution"], 1, 1, 43, 0, None),
+    ("q-perf-profiling-ready", "nfr_targets", "performance", "Current Profiling, Tracing & Bottleneck Visibility", "Note existing profilers, distributed tracing, or known hotspots to investigate during engineering.", "e.g. OpenTelemetry active; suspect p99 spike in PostgreSQL checkout query under lock contention", "textarea", None, 0, 1, 44, 0, None),
+
+    # --- CADF Testing & Engineering (cadf) ---
+    ("q-cadf-engagement-type", "nfr_targets", "cadf", "CADF Engineering & Testing Scope", "Select all CADF build, instrumentation, and verification workstreams required.", None, "multiselect", ["Framework / Adapter Engineering", "Control & Compliance Verification", "Schema / Event Instrumentation", "Automated Test Suite Build", "End-to-End Pipeline Validation", "Remediation & Optimization"], 1, 1, 80, 0, None),
+    ("q-cadf-spec-link", "nfr_targets", "cadf", "CADF Specification, Control Matrix or Standards Link", "Link to the architecture spec, taxonomy standard, compliance matrix, or Jira epic.", "https://wiki.internal/cadf/spec-v2", "text", None, 1, 1, 81, 0, None),
+    ("q-cadf-architecture-mode", "nfr_targets", "cadf", "Target CADF Integration Pattern", "Helps assign engineers experienced with the right ingestion, audit, or validation architecture.", None, "select", ["API / Event Stream Publisher", "Agent / Collector Instrumentation", "Batch Audit / Data Pipeline", "Hybrid Multi-Service Rollout"], 1, 1, 82, 0, None),
+    ("q-cadf-event-schema", "nfr_targets", "cadf", "Target Event / Audit Schema & Taxonomy Details", "Describe event versions, required attributes (initiator, target, outcome, observer), and validation rules.", "e.g. CADF v1.1 JSON envelope; mandatory tenantId, correlationId, action, outcome fields", "textarea", None, 1, 1, 83, 0, {"dependsOnQuestionId": "q-cadf-engagement-type", "operator": "includes", "value": "Schema / Event Instrumentation"}),
+    ("q-cadf-control-ids", "nfr_targets", "cadf", "Control IDs, Policy Rules & Evidence Requirements", "List compliance/framework controls and the machine-readable or auditable evidence expected.", "e.g. CTRL-IAM-04, CTRL-AUD-12; export signed JSON evidence bundle per release", "textarea", None, 1, 1, 84, 0, {"dependsOnQuestionId": "q-cadf-engagement-type", "operator": "includes", "value": "Control & Compliance Verification"}),
+    ("q-cadf-eng-deliverables", "nfr_targets", "cadf", "Custom Components, Adapters or Tooling to Engineer", "Detail serializers, SDK wrappers, validators, connectors, or CI plugins the team must build or harden.", "e.g. Build Kafka schema validator middleware + automated regression harness in Python", "textarea", None, 1, 1, 85, 0, {"dependsOnQuestionId": "q-cadf-engagement-type", "operator": "includes", "value": "Framework / Adapter Engineering"}),
+    ("q-cadf-downstream-sinks", "nfr_targets", "cadf", "Target Consumers, SIEM / Data Stores & Retention Rules", "List downstream audit sinks, queues, warehouses, and retention/immutability policies.", "e.g. Kafka audit.cadf -> SIEM + immutable S3 archive (7-year WORM retention)", "textarea", None, 1, 1, 86, 0, None),
+    ("q-cadf-automation-ci", "nfr_targets", "cadf", "Automation & CI/CD Integration Readiness", "Indicate whether automated CADF checks and engineering pipelines already exist or need building.", None, "select", ["CI/CD gates required (new build)", "Extend existing automated framework", "Manual verification + automated evidence", "Exploratory / PoC assessment"], 1, 1, 87, 0, None),
+    ("q-cadf-ci-repo", "nfr_targets", "cadf", "Repository / Pipeline URL & Target Branch", "Optional link to the CADF framework code, test harness, or pipeline definition.", "https://git.internal/platform/cadf-suite", "text", None, 0, 1, 88, 0, {"dependsOnQuestionId": "q-cadf-automation-ci", "operator": "not_equals", "value": "Exploratory / PoC assessment"}),
+    ("q-cadf-negative-resilience", "nfr_targets", "cadf", "Negative, Drift & Resilience Checks in Scope", "Select edge cases and fault conditions to engineer and test against.", None, "multiselect", ["Malformed / Schema-Invalid Payloads", "Backpressure & Retry / DLQ Handling", "Tamper / AuthZ & Immutability Checks", "Schema Version Drift / Backward Compat", "High-Volume Ingestion Surge"], 0, 1, 89, 0, None),
+    ("q-cadf-exit-criteria", "nfr_targets", "cadf", "Pass/Fail Criteria, Coverage Target & Sign-Off Gate", "Define measurable engineering deliverables and test pass thresholds required for release approval.", "e.g. 100% schema conformance, 0 dropped events at peak, automated CI gate green", "textarea", None, 1, 1, 90, 0, None),
+
+    # --- Client Implementation Testing & Engineering (client_implementation) ---
+    ("q-ci-engagement-type", "nfr_targets", "client_implementation", "Implementation Workstreams in Scope", "Select both engineering build tasks and testing validation activities for this client rollout.", None, "multiselect", ["Client Onboarding & Configuration", "Custom API / Adapter Engineering", "Data Migration & Mapping", "SIT / Partner Integration Testing", "UAT & Business Flow Validation", "Cutover & Hypercare Readiness"], 1, 1, 91, 0, None),
+    ("q-ci-client-profile", "nfr_targets", "client_implementation", "Client / Tenant Name, Tier & Contracted Go-Live Date", "Identify the client implementation, SLA tier, and any fixed commercial launch milestones.", "e.g. Acme Financial (Enterprise Tier 1) — Go-live 2027-02-15", "text", None, 1, 1, 92, 0, None),
+    ("q-ci-integration-model", "nfr_targets", "client_implementation", "Primary Client Integration Architecture", "Select the main technical channel connecting the client with the platform.", None, "select", ["REST / GraphQL API", "SFTP / Batch File Exchange", "SSO / IdP Federation (SAML / OIDC)", "Webhooks / Event Streaming", "Custom SDK / Embedded UI"], 1, 1, 93, 0, None),
+    ("q-ci-custom-engineering", "nfr_targets", "client_implementation", "Custom Adapters, Connectors or Transform Logic Required", "Outline client-specific API mappings, payload transforms, feature extensions, or config scripts to engineer.", "e.g. Build ISO-20022 XML-to-JSON adapter + retryable webhook dispatcher for client ERP", "textarea", None, 1, 1, 94, 0, {"dependsOnQuestionId": "q-ci-engagement-type", "operator": "includes", "value": "Custom API / Adapter Engineering"}),
+    ("q-ci-migration-scope", "nfr_targets", "client_implementation", "Source Systems, Record Volumes & Reconciliation Rules", "Specify legacy datasets migrating in, expected record counts, transformation rules, and zero-loss tolerance.", "e.g. 1.2M active accounts + 5yr ledger history from legacy CSV export; 100% balance parity", "textarea", None, 1, 1, 95, 0, {"dependsOnQuestionId": "q-ci-engagement-type", "operator": "includes", "value": "Data Migration & Mapping"}),
+    ("q-ci-uat-plan", "nfr_targets", "client_implementation", "Client UAT Participants, Sign-Off Flows & Defect Cadence", "List client stakeholders executing UAT, critical acceptance scenarios, and triage sync schedule.", "e.g. Client Ops Lead + 4 analysts; daily 15m defect triage; formal sign-off doc required", "textarea", None, 1, 1, 96, 0, {"dependsOnQuestionId": "q-ci-engagement-type", "operator": "includes", "value": "UAT & Business Flow Validation"}),
+    ("q-ci-env-isolation", "nfr_targets", "client_implementation", "Client Sandbox / Non-Prod Environment Status", "Flag environment provisioning engineering work or external client blockers early.", None, "select", ["Dedicated client sandbox live", "Shared staging tenant ready", "Needs provisioning / configuration engineering", "Waiting on client firewall / credentials"], 1, 1, 97, 0, None),
+    ("q-ci-env-blockers", "nfr_targets", "client_implementation", "Provisioning Tasks, Firewall Tickets & Client Owners", "Detail what needs to be engineered or unlocked before integration testing can start.", "e.g. Provision tenant acme-uat, allowlist client egress IP, exchange OIDC metadata with @client-it", "textarea", None, 1, 1, 98, 0, {"dependsOnQuestionId": "q-ci-env-isolation", "operator": "not_equals", "value": "Dedicated client sandbox live"}),
+    ("q-ci-cutover-rollback", "nfr_targets", "client_implementation", "Cutover Checklist, Backout Triggers & Hypercare Window", "Describe production launch steps, rollback criteria, monitoring alerts, and post-launch support owners.", "e.g. Freeze writes 2h prior, run smoke suite, backout if error rate > 1%, 14-day hypercare", "textarea", None, 1, 1, 99, 0, {"dependsOnQuestionId": "q-ci-engagement-type", "operator": "includes", "value": "Cutover & Hypercare Readiness"}),
+    ("q-ci-security-compliance", "nfr_targets", "client_implementation", "Client-Specific Security & Isolation Checks", "Select tenant security, identity, and regulatory validations required for onboarding sign-off.", None, "multiselect", ["Tenant Data Isolation", "SSO / Role Mapping", "IP Allowlist / mTLS / Secrets", "Audit Trail & Export Controls", "Regulatory / Data Residency"], 0, 1, 100, 0, None),
+    ("q-ci-exit-criteria", "nfr_targets", "client_implementation", "Implementation Sign-Off Criteria & Handover Artifacts", "Define measurable go-live acceptance gates and runbooks/configs handed over to Support & Ops.", "e.g. All SIT/UAT scenarios green, migration reconciled, runbook + alert rules handed to SRE", "textarea", None, 1, 1, 101, 0, None),
+]
+
+
 CANONICAL_QUESTION_ORDER = [
     # Step 2: Global system context
     "q-arch-diagram", "q-change-scope", "q-change-driver", "q-data-classification", "q-pci-scope", "q-pii-controls",
-    # Step 3: End-to-End (primary focus)
+    # Step 3: End-to-End Quality Engineering (primary focus)
     "q-e2e-journey-type", "q-e2e-cutover-plan", "q-e2e-partner-sandbox",
     "q-e2e-dependencies", "q-e2e-dep-availability", "q-e2e-dep-coordination",
     "q-e2e-browsers-channels", "q-e2e-viewport-matrix", "q-e2e-api-contract", "q-e2e-async-events", "q-e2e-batch-details",
     "q-e2e-test-data", "q-e2e-test-data-details",
     "q-e2e-automation-status", "q-e2e-automation-link", "q-e2e-test-case-link", "q-e2e-design-inputs",
+    "q-e2e-eng-deliverables", "q-e2e-ci-gate",
     "q-e2e-negative-scenarios",
     "q-e2e-feature-flags", "q-e2e-feature-flag-names",
     "q-e2e-acceptance-criteria", "q-e2e-execution-window", "q-e2e-out-of-scope", "q-e2e-partner-contacts", "q-e2e-defect-triage",
-    # Step 3: Performance & Load
+    # Step 3: Performance Engineering
     "q-perf-rps", "q-perf-latency", "q-perf-workload-mix", "q-perf-payload-size",
     "q-perf-profiles", "q-perf-soak-notes", "q-perf-spike-factor",
     "q-perf-data-volume",
     "q-perf-baseline-exists", "q-perf-baseline-ref",
     "q-perf-autoscaling", "q-perf-autoscale-params",
+    "q-perf-eng-deliverables", "q-perf-profiling-ready",
     "q-perf-exit-criteria", "q-perf-exec-window",
-    # Step 3: Resilience & Chaos
+    # Step 3: Resilience & Chaos Engineering
     "q-res-rto-rpo", "q-res-chaos-scenarios", "q-res-region-pair", "q-res-db-engine",
     "q-res-latency-targets", "q-res-queue-details", "q-res-dns-details",
     "q-res-steady-state", "q-res-blast-radius",
@@ -636,6 +700,16 @@ CANONICAL_QUESTION_ORDER = [
     "q-sec-testing-depth", "q-sec-retest-ref",
     "q-sec-surface", "q-sec-waf-url", "q-sec-oauth-scopes", "q-sec-rbac-matrix", "q-sec-upload-details", "q-sec-mtls-notes",
     "q-sec-compliance", "q-sec-prior-scans", "q-sec-repo-access", "q-sec-out-of-scope", "q-sec-severity-gate",
+    # Step 3: CADF Testing & Engineering
+    "q-cadf-engagement-type", "q-cadf-spec-link", "q-cadf-architecture-mode",
+    "q-cadf-event-schema", "q-cadf-control-ids", "q-cadf-eng-deliverables",
+    "q-cadf-downstream-sinks", "q-cadf-automation-ci", "q-cadf-ci-repo",
+    "q-cadf-negative-resilience", "q-cadf-exit-criteria",
+    # Step 3: Client Implementation Testing & Engineering
+    "q-ci-engagement-type", "q-ci-client-profile", "q-ci-integration-model",
+    "q-ci-custom-engineering", "q-ci-migration-scope", "q-ci-uat-plan",
+    "q-ci-env-isolation", "q-ci-env-blockers", "q-ci-cutover-rollback",
+    "q-ci-security-compliance", "q-ci-exit-criteria",
     # Step 4: Global environment readiness
     "q-env-parity", "q-env-observability", "q-env-gap-plan",
     "q-env-access-needed", "q-env-access-details", "q-env-known-risks",
@@ -684,6 +758,97 @@ def ensure_comprehensive_questions_migration(conn: sqlite3.Connection) -> None:
     conn.execute(
         "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?);",
         (mig_id, utc_now_iso()),
+    )
+
+
+def ensure_quality_engineering_tracks_migration(conn: sqlite3.Connection) -> None:
+    """Renames e2e -> End-to-End Quality Engineering and performance -> Performance Engineering,
+    adds CADF Testing & Engineering and Client Implementation Testing & Engineering tracks,
+    and inserts tailored testing + engineering branching questions once."""
+    mig_id = "2026_12_quality_engineering_tracks_v1"
+    already = conn.execute("SELECT id FROM schema_migrations WHERE id = ?;", (mig_id,)).fetchone()
+    if already:
+        return
+
+    now = utc_now_iso()
+    for tid, label, short_label, desc, is_primary, default_enabled, sort_order in DEFAULT_TEST_TRACKS:
+        existing = conn.execute("SELECT id FROM test_tracks WHERE id = ?;", (tid,)).fetchone()
+        if existing:
+            if tid in ("e2e", "performance", "resilience", "security"):
+                conn.execute(
+                    """
+                    UPDATE test_tracks
+                    SET label = ?, short_label = ?, description = ?, updated_at = ?, updated_by = ?
+                    WHERE id = ?
+                    """,
+                    (label, short_label, desc, now, "System", tid),
+                )
+        else:
+            conn.execute(
+                """
+                INSERT INTO test_tracks (
+                    id, label, short_label, description, is_primary, enabled, sort_order, updated_at, updated_by
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (tid, label, short_label, desc, is_primary, default_enabled, sort_order, now, "System"),
+            )
+
+    ps_row = conn.execute(
+        "SELECT portal_tagline, enabled_categories_json FROM portal_settings WHERE id = 1;"
+    ).fetchone()
+    if ps_row:
+        enabled_map: dict = {}
+        try:
+            parsed = json.loads(ps_row["enabled_categories_json"] or "{}")
+            if isinstance(parsed, dict):
+                enabled_map = parsed
+        except Exception:
+            enabled_map = {}
+        enabled_map.setdefault("cadf", True)
+        enabled_map.setdefault("client_implementation", True)
+        tagline = ps_row["portal_tagline"]
+        if tagline == "End-to-End & Non-Functional Testing Intake":
+            tagline = "Quality, Performance, CADF & Client Implementation Engineering"
+        conn.execute(
+            "UPDATE portal_settings SET portal_tagline = ?, enabled_categories_json = ? WHERE id = 1;",
+            (tagline, json.dumps(enabled_map)),
+        )
+
+    for q in QUALITY_ENGINEERING_TRACK_QUESTIONS:
+        exists = conn.execute("SELECT id FROM questions WHERE id = ?;", (q[0],)).fetchone()
+        if not exists:
+            conn.execute(
+                """
+                INSERT INTO questions (
+                    id, section, category_scope, label, helper_text, placeholder,
+                    type, options_json, required, is_visible, sort_order, is_core, condition_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    q[0], q[1], q[2], q[3], q[4], q[5], q[6],
+                    json.dumps(q[7]) if q[7] is not None else None,
+                    q[8], q[9], q[10], q[11],
+                    json.dumps(q[12]) if q[12] is not None else None,
+                ),
+            )
+
+    rank = {qid: i for i, qid in enumerate(CANONICAL_QUESTION_ORDER)}
+    section_rank = {"system_context": 1, "nfr_targets": 2, "environment_readiness": 3, "custom": 4}
+    rows = conn.execute("SELECT id, section, sort_order FROM questions;").fetchall()
+    sorted_rows = sorted(
+        rows,
+        key=lambda r: (
+            section_rank.get(r["section"], 9),
+            rank.get(r["id"], 500 + (r["sort_order"] or 0)),
+            r["sort_order"] or 0,
+        ),
+    )
+    for idx, r in enumerate(sorted_rows, start=1):
+        conn.execute("UPDATE questions SET sort_order = ? WHERE id = ?;", (idx, r["id"]))
+
+    conn.execute(
+        "INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?);",
+        (mig_id, now),
     )
 
 
@@ -746,16 +911,18 @@ def seed_initial_data(conn: sqlite3.Connection, force: bool = False) -> None:
             (
                 1,
                 "Veritas NFT",
-                "End-to-End & Non-Functional Testing Intake",
+                "Quality, Performance, CADF & Client Implementation Engineering",
                 1,
                 "Intake submissions are temporarily paused for end-of-quarter environment freeze. Existing requests remain active.",
-                "Release Testing Readiness: End-to-End requests with partner dependencies should be submitted at least 10 business days before cutover.",
+                "Engineering & Testing Readiness: End-to-End, Performance, CADF, and Client Implementation requests with partner dependencies should be submitted at least 10 business days before cutover.",
                 json.dumps(
                     {
                         "e2e": True,
                         "performance": True,
                         "resilience": True,
                         "security": True,
+                        "cadf": True,
+                        "client_implementation": True,
                     }
                 ),
                 24,
@@ -823,7 +990,7 @@ def seed_initial_data(conn: sqlite3.Connection, force: bool = False) -> None:
             ("q-env-observability", "environment_readiness", "all", "APM / Telemetry Dashboard URL", "Optional Grafana or Datadog dashboard for live tracking during execution.", "https://grafana.internal/d/service-health", "text", None, 0, 1, 33, 0, {"dependsOnQuestionId": "q-env-parity", "operator": "is_true"}),
             ("q-env-gap-plan", "environment_readiness", "all", "Scale Gap & Data Masking Remediation Plan", "Since production parity is not yet confirmed, explain sizing gaps or synthetic data plans.", "Describe how test validity will be protected or when parity will be ready...", "textarea", None, 1, 1, 34, 0, {"dependsOnQuestionId": "q-env-parity", "operator": "is_false"}),
         ]
-        all_seed_questions = base_seed_questions + COMPREHENSIVE_TRACK_QUESTIONS
+        all_seed_questions = base_seed_questions + COMPREHENSIVE_TRACK_QUESTIONS + QUALITY_ENGINEERING_TRACK_QUESTIONS
         rank = {qid: i for i, qid in enumerate(CANONICAL_QUESTION_ORDER)}
         section_rank = {"system_context": 1, "nfr_targets": 2, "environment_readiness": 3, "custom": 4}
         ordered_seed = sorted(
@@ -1560,6 +1727,14 @@ def handle_action(action: str, payload: dict) -> dict:
         ensure_comprehensive_questions_migration(conn)
         ensure_demo_fixture_isolation_migration(conn)
         ensure_test_tracks_migration(conn)
+        ensure_quality_engineering_tracks_migration(conn)
+        init_intelligence_schema(conn)
+
+        if isinstance(action, str) and action.startswith("intel_"):
+            res = handle_intel_action(conn, action, payload)
+            if res.get("ok"):
+                conn.commit()
+            return res
 
         demo_mode = bool(payload.get("demoMode", False))
         viewer_id = payload.get("viewerId")
@@ -1650,6 +1825,13 @@ def handle_action(action: str, payload: dict) -> dict:
                     now,
                 ),
             )
+            enqueue_outbox_for_request(
+                conn,
+                request_id=req_id,
+                application_name=payload["applicationName"],
+                category=category,
+                is_anonymous=True,
+            )
             conn.commit()
             return {
                 "ok": True,
@@ -1713,6 +1895,13 @@ def handle_action(action: str, payload: dict) -> dict:
                     now,
                     now,
                 ),
+            )
+            enqueue_outbox_for_request(
+                conn,
+                request_id=req_id,
+                application_name=payload["applicationName"],
+                category=payload["category"],
+                is_anonymous=False,
             )
             conn.commit()
             return {

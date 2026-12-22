@@ -1,0 +1,82 @@
+# Veritas Architecture 4.0 — Python-Native Engineering Intelligence Platform
+# Root uv workspace configuration (Python 3.12+ target; compatible with Python 3.11+ stdlib runtime)
+
+[project]
+name = "veritas-nft-platform"
+version = "4.0.0"
+description = "Veritas NFT Python-native microservices platform (FastAPI, Pydantic v2, SQLAlchemy 2.x, Celery)"
+requires-python = ">=3.11"
+readme = "README.md"
+dependencies = [
+    "fastapi>=0.115.6,<1.0.0",
+    "uvicorn[standard]>=0.32.1,<1.0.0",
+    "pydantic>=2.10.3,<3.0.0",
+    "pydantic-settings>=2.6.1,<3.0.0",
+    "httpx>=0.28.1,<1.0.0",
+    "sqlalchemy[asyncio]>=2.0.36,<3.0.0",
+    "asyncpg>=0.30.0,<1.0.0",
+    "alembic>=1.14.0,<2.0.0",
+    "celery[redis]>=5.4.0,<6.0.0",
+    "redis>=5.2.0,<6.0.0",
+    "opentelemetry-api>=1.29.0,<2.0.0",
+    "opentelemetry-sdk>=1.29.0,<2.0.0",
+    "opentelemetry-exporter-otlp>=1.29.0,<2.0.0",
+    "opentelemetry-instrumentation-fastapi>=0.50b0,<1.0.0",
+    "opentelemetry-instrumentation-httpx>=0.50b0,<1.0.0",
+    "opentelemetry-instrumentation-sqlalchemy>=0.50b0,<1.0.0",
+    "prometheus-client>=0.21.1,<1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.4,<9.0.0",
+    "pytest-asyncio>=0.25.0,<1.0.0",
+    "ruff>=0.8.4,<1.0.0",
+    "mypy>=1.14.0,<2.0.0",
+    "bandit>=1.8.0,<2.0.0",
+    "pip-audit>=2.7.3,<3.0.0",
+]
+ai = [
+    "litellm>=1.55.0,<2.0.0",
+]
+pgvector = [
+    "pgvector>=0.3.6,<1.0.0",
+]
+
+[tool.uv.workspace]
+members = [
+    "packages/python/contracts",
+    "packages/python/security",
+    "packages/python/telemetry",
+    "packages/python/common",
+    "packages/python/database",
+    "gateways/public-bff",
+    "gateways/internal-bff",
+    "services/core-business",
+    "services/integration-ingestion",
+    "services/application-intelligence",
+    "services/ai-processing",
+    "demo",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["packages/python", "gateways", "services", "demo", "python_runtime", "tests/python"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+asyncio_mode = "auto"
+addopts = "-ra -q"

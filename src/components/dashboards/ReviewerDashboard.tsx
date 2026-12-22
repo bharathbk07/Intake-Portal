@@ -1,12 +1,46 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, GitBranch, Search, ShieldCheck, UserCheck } from 'lucide-react';
-import { getTrackMeta, resolveTracks } from '../../data/seedData';
-import { IntakeQuestion, IntakeRequest, PortalUser, TestCategory, TestTrack } from '../../types/portal';
+import {
+  ArrowUpRight,
+  GitBranch,
+  Kanban,
+  LayoutList,
+  Search,
+  ShieldCheck,
+  Table2,
+  UserCheck,
+} from 'lucide-react';
+import { getTrackMeta, resolveTracks, STATUS_META } from '../../data/seedData';
+import {
+  IntakeQuestion,
+  IntakeRequest,
+  PortalUser,
+  RequestStatus,
+  TestCategory,
+  TestTrack,
+} from '../../types/portal';
 import { formatShortDate } from '../../utils/storage';
 import { BranchingMap } from '../intake/BranchingMap';
 import { PriorityText, StatusIndicator } from '../common/StatusIndicator';
+import { VERITAS_ASSETS } from '../ui/veritasAssets';
+import {
+  CapacityBar,
+  DistributionBar,
+  EmptyState,
+  SectionHeader,
+} from '../ui/VeritasPrimitives';
+import { getTrackAccent, getTrackIcon } from '../ui/VisualHelpers';
 
 export type ReviewerTab = 'queue' | 'branching';
+type QueueViewMode = 'list' | 'board' | 'table';
+
+const KANBAN_COLUMNS: Array<{ id: RequestStatus; label: string; color: string }> = [
+  { id: 'submitted', label: 'Submitted', color: '#64748B' },
+  { id: 'under_review', label: 'Under Review', color: '#2563EB' },
+  { id: 'changes_requested', label: 'Changes Req.', color: '#D97706' },
+  { id: 'assigned', label: 'Assigned', color: '#0D9488' },
+  { id: 'in_progress', label: 'In Progress', color: '#7C3AED' },
+  { id: 'completed', label: 'Completed', color: '#16A34A' },
+];
 
 interface ReviewerDashboardProps {
   requests: IntakeRequest[];
@@ -45,6 +79,7 @@ export function ReviewerDashboard({
   };
 
   const [queueTab, setQueueTab] = useState<'triage' | 'assigned' | 'all'>('triage');
+  const [viewMode, setViewMode] = useState<QueueViewMode>('list');
   const [trackFilter, setTrackFilter] = useState<'all' | TestCategory>('all');
   const [search, setSearch] = useState('');
   const [quickAssignId, setQuickAssignId] = useState<string | null>(null);
@@ -70,32 +105,42 @@ export function ReviewerDashboard({
     });
   }, [specialists, requests]);
 
-  const triageCount = requests.filter((r) =>
-    ['submitted', 'under_review'].includes(r.status),
-  ).length;
-  const changesCount = requests.filter((r) => r.status === 'changes_requested').length;
-  const inFlightCount = requests.filter((r) =>
-    ['assigned', 'in_progress'].includes(r.status),
-  ).length;
-  const completedCount = requests.filter((r) => r.status === 'completed').length;
+  const maxSpecialistLoad = useMemo(
+    () => Math.max(4, ...specialistLoad.map((s) => s.activeCount)),
+    [specialistLoad],
+  );
+
+  const statusCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const r of requests) {
+      map[r.status] = (map[r.status] || 0) + 1;
+    }
+    return map;
+  }, [requests]);
+
+  const triageCount = (statusCounts.submitted || 0) + (statusCounts.under_review || 0);
+  const changesCount = statusCounts.changes_requested || 0;
+  const inFlightCount = (statusCounts.assigned || 0) + (statusCounts.in_progress || 0);
+  const completedCount = statusCounts.completed || 0;
 
   const filteredRequests = useMemo(() => {
     const q = search.trim().toLowerCase();
     return requests.filter((req) => {
-      if (queueTab === 'triage') {
-        if (!['submitted', 'under_review', 'changes_requested'].includes(req.status)) {
-          return false;
+      if (viewMode !== 'board') {
+        if (queueTab === 'triage') {
+          if (!['submitted', 'under_review', 'changes_requested'].includes(req.status)) {
+            return false;
+          }
+        } else if (queueTab === 'assigned') {
+          if (!['assigned', 'in_progress'].includes(req.status)) return false;
         }
-      } else if (queueTab === 'assigned') {
-        if (!['assigned', 'in_progress'].includes(req.status)) return false;
       }
-
       if (trackFilter !== 'all' && req.category !== trackFilter) return false;
       if (!q) return true;
       const hay = `${req.id} ${req.title} ${req.applicationName} ${req.submitterName} ${req.assigneeName || ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [requests, queueTab, trackFilter, search]);
+  }, [requests, queueTab, trackFilter, search, viewMode]);
 
   const openQuickAssign = (req: IntakeRequest) => {
     const matched =
@@ -106,117 +151,165 @@ export function ReviewerDashboard({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
-            {currentTab === 'branching'
-              ? 'Intake Question Branching Map'
-              : 'Internal Testing Reviewer Queue'}
-          </h1>
-          <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
-            {currentTab === 'branching'
-              ? 'Inspect conditional rules and simulate how answers unlock follow-up questions for submitters.'
-              : `Verify E2E and non-functional readiness, request missing details, and assign requests to team members (${currentUser.name}).`}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1 rounded-md border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F1F5F9] dark:bg-[#1E293B] p-1">
-          <button
-            type="button"
-            onClick={() => setCurrentTab('queue')}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-              currentTab === 'queue'
-                ? 'bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
-                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Triage Queue
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrentTab('branching')}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-              currentTab === 'branching'
-                ? 'bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
-                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-            }`}
-          >
-            <GitBranch className="h-3.5 w-3.5" />
-            Question Branching
-          </button>
-        </div>
-      </div>
+    <div className="v-animate-in space-y-6">
+      <SectionHeader
+        title={
+          currentTab === 'branching'
+            ? 'Intake Question Branching Map'
+            : 'Reviewer Triage Workspace'
+        }
+        subtitle={
+          currentTab === 'branching'
+            ? 'Inspect conditional rules and simulate how answers unlock follow-up questions for submitters.'
+            : `Verify E2E and non-functional readiness, request missing details, and balance specialist assignments (${currentUser.name}).`
+        }
+        actions={
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-muted)] p-1">
+            <button
+              type="button"
+              onClick={() => setCurrentTab('queue')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                currentTab === 'queue'
+                  ? 'bg-[var(--v-surface)] text-[var(--v-text)] shadow-xs'
+                  : 'text-[var(--v-text-secondary)] hover:text-[var(--v-text)]'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Triage Queue
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentTab('branching')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                currentTab === 'branching'
+                  ? 'bg-[var(--v-surface)] text-[var(--v-text)] shadow-xs'
+                  : 'text-[var(--v-text-secondary)] hover:text-[var(--v-text)]'
+              }`}
+            >
+              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+              Branching Map
+            </button>
+          </div>
+        }
+      />
 
       {currentTab === 'branching' ? (
         <BranchingMap questions={questions} tracks={orderedTracks} />
       ) : (
         <>
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-5 py-4">
-          <div className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Awaiting Review</div>
-          <div className="mt-1.5 font-display text-2xl font-semibold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
-            {triageCount}
-          </div>
-          <div className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">Submitted or under review</div>
-        </div>
-        <div className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-5 py-4">
-          <div className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Clarifications Open</div>
-          <div className="mt-1.5 font-display text-2xl font-semibold text-[#B45309] dark:text-[#FCD34D] tabular-nums">
-            {changesCount}
-          </div>
-          <div className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">Returned to submitter</div>
-        </div>
-        <div className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-5 py-4">
-          <div className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Assigned & Active</div>
-          <div className="mt-1.5 font-display text-2xl font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-            {inFlightCount}
-          </div>
-          <div className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">In specialist execution</div>
-        </div>
-        <div className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-5 py-4">
-          <div className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Completed Audits</div>
-          <div className="mt-1.5 font-display text-2xl font-semibold text-[#15803D] dark:text-[#86EFAC] tabular-nums">
-            {completedCount}
-          </div>
-          <div className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">Signed off & closed</div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-8 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-[#1E293B] px-5 py-3.5">
-            <div className="flex items-center gap-1 rounded-md bg-[#F1F5F9] dark:bg-[#1E293B] p-1">
-              {(
-                [
-                  { id: 'triage', label: `Triage Queue (${triageCount + changesCount})` },
-                  { id: 'assigned', label: `Assigned (${inFlightCount})` },
-                  { id: 'all', label: `All (${requests.length})` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setQueueTab(tab.id)}
-                  className={`rounded px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                    queueTab === tab.id
-                      ? 'bg-white dark:bg-[#0F172A] text-[#0F172A] dark:text-[#F1F5F9] shadow-xs'
-                      : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+          <div className="v-card v-card-pad space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <div>
+                <h2 className="font-display text-sm font-semibold text-[var(--v-text)]">
+                  Pipeline Distribution
+                </h2>
+                <p className="text-xs text-[var(--v-text-muted)]">
+                  Live request breakdown across review and execution stages
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-5 text-xs">
+                <div>
+                  <span className="text-[var(--v-text-muted)]">Awaiting review </span>
+                  <span className="font-mono text-sm font-semibold text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
+                    {triageCount}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[var(--v-text-muted)]">Changes open </span>
+                  <span className="font-mono text-sm font-semibold text-[#B45309] dark:text-[#FCD34D] tabular-nums">
+                    {changesCount}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[var(--v-text-muted)]">Active </span>
+                  <span className="font-mono text-sm font-semibold text-[var(--v-text)] tabular-nums">
+                    {inFlightCount}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[var(--v-text-muted)]">Completed </span>
+                  <span className="font-mono text-sm font-semibold text-[#15803D] dark:text-[#86EFAC] tabular-nums">
+                    {completedCount}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <DistributionBar
+              label="Request status distribution"
+              total={requests.length}
+              segments={KANBAN_COLUMNS.map((c) => ({
+                key: c.id,
+                label: c.label,
+                count: statusCounts[c.id] || 0,
+                color: c.color,
+              }))}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {viewMode !== 'board' && (
+                <div className="flex items-center gap-1 rounded-lg bg-[var(--v-surface-muted)] p-1">
+                  {(
+                    [
+                      { id: 'triage', label: `Triage (${triageCount + changesCount})` },
+                      { id: 'assigned', label: `Active (${inFlightCount})` },
+                      { id: 'all', label: `All (${requests.length})` },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setQueueTab(tab.id)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                        queueTab === tab.id
+                          ? 'bg-[var(--v-surface)] text-[var(--v-text)] shadow-xs'
+                          : 'text-[var(--v-text-secondary)] hover:text-[var(--v-text)]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div
+                className="flex items-center gap-1 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface)] p-1"
+                role="group"
+                aria-label="Queue layout"
+              >
+                {(
+                  [
+                    { id: 'list', label: 'List', icon: LayoutList },
+                    { id: 'board', label: 'Board', icon: Kanban },
+                    { id: 'table', label: 'Table', icon: Table2 },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={viewMode === id}
+                    onClick={() => setViewMode(id)}
+                    className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                      viewMode === id
+                        ? 'bg-[var(--v-primary-soft)] text-[#2563EB] dark:text-[#60A5FA]'
+                        : 'text-[var(--v-text-secondary)] hover:text-[var(--v-text)]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 value={trackFilter}
                 onChange={(e) => setTrackFilter(e.target.value as 'all' | TestCategory)}
                 aria-label="Filter queue by track"
-                className="rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-2.5 py-1.5 text-xs font-medium text-[#334155] dark:text-[#CBD5E1] focus:border-[#1D4ED8] dark:focus:border-[#60A5FA] focus:outline-none"
+                className="rounded-lg border border-[var(--v-border-strong)] bg-[var(--v-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--v-text)] focus:border-[#2563EB] focus:outline-none dark:bg-[var(--v-canvas)]"
               >
                 <option value="all">All Tracks</option>
                 {orderedTracks.map((track) => (
@@ -227,201 +320,363 @@ export function ReviewerDashboard({
               </select>
 
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8] dark:text-[#64748B]" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--v-text-muted)]" aria-hidden="true" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search queue..."
-                  className="w-44 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] py-1.5 pl-8 pr-2.5 text-xs text-[#0F172A] dark:text-[#F1F5F9] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] focus:border-[#1D4ED8] dark:focus:border-[#60A5FA] focus:outline-none"
+                  placeholder="Filter queue…"
+                  className="w-48 rounded-lg border border-[var(--v-border-strong)] bg-[var(--v-surface)] py-1.5 pl-8 pr-2.5 text-xs text-[var(--v-text)] placeholder:text-[var(--v-text-muted)] focus:border-[#2563EB] focus:outline-none dark:bg-[var(--v-canvas)]"
                 />
               </div>
             </div>
           </div>
 
-          {filteredRequests.length === 0 ? (
-            <div className="px-6 py-12 text-center text-xs text-[#64748B] dark:text-[#94A3B8]">
-              No tickets in this queue match your filters.
+          {viewMode === 'board' ? (
+            <div className="overflow-x-auto pb-2">
+              <div className="grid min-w-[1140px] grid-cols-6 gap-3">
+                {KANBAN_COLUMNS.map((col) => {
+                  const colItems = filteredRequests.filter((r) => r.status === col.id);
+                  return (
+                    <section
+                      key={col.id}
+                      aria-label={`${col.label} requests`}
+                      className="flex flex-col rounded-xl border border-[var(--v-border)] bg-[var(--v-surface-muted)]/55 p-2.5"
+                    >
+                      <div className="mb-2.5 flex items-center justify-between px-1">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--v-text)]">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: col.color }}
+                            aria-hidden="true"
+                          />
+                          <span>{col.label}</span>
+                        </div>
+                        <span className="font-mono text-[11px] text-[var(--v-text-muted)] tabular-nums">
+                          {colItems.length}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        {colItems.length === 0 ? (
+                          <div className="rounded-lg border border-dashed border-[var(--v-border-strong)] px-3 py-6 text-center text-[11px] text-[var(--v-text-muted)]">
+                            Empty
+                          </div>
+                        ) : (
+                          colItems.map((req) => (
+                            <button
+                              key={req.id}
+                              type="button"
+                              onClick={() => onSelectRequest(req)}
+                              className="w-full rounded-lg border border-[var(--v-border)] bg-[var(--v-surface)] p-3 text-left transition-colors hover:border-[#2563EB]/60 focus-visible:outline-2 focus-visible:outline-[#2563EB]"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-[10px] text-[var(--v-text-muted)]">
+                                <span className="font-mono font-semibold text-[var(--v-text)]">
+                                  {req.id}
+                                </span>
+                                <PriorityText priority={req.priority} />
+                              </div>
+                              <div className="mt-1 line-clamp-2 text-xs font-semibold text-[var(--v-text)]">
+                                {req.title}
+                              </div>
+                              <div className="mt-1.5 flex items-center gap-1.5 truncate text-[11px] text-[var(--v-text-muted)]">
+                                {(() => {
+                                  const meta = getTrackMeta(req.category, orderedTracks);
+                                  const TrackIcon = getTrackIcon(req.category, meta.label);
+                                  return (
+                                    <TrackIcon
+                                      className="h-3 w-3 shrink-0"
+                                      style={{ color: getTrackAccent(req.category, meta.label) }}
+                                      aria-hidden="true"
+                                    />
+                                  );
+                                })()}
+                                <span className="truncate">
+                                  {getTrackMeta(req.category, orderedTracks).shortLabel} · {req.environment}
+                                </span>
+                              </div>
+                              {req.assigneeName && (
+                                <div className="mt-1 truncate text-[11px] text-[var(--v-text-secondary)]">
+                                  {req.assigneeName}
+                                </div>
+                              )}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
             </div>
           ) : (
-            <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
-              {filteredRequests.map((req) => {
-                const isQuickOpen = quickAssignId === req.id;
-                const canQuickAssign = ['submitted', 'under_review', 'assigned'].includes(
-                  req.status,
-                );
-                return (
-                  <div key={req.id} className="px-5 py-4 transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/80">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div
-                        className="min-w-0 flex-1 cursor-pointer"
-                        onClick={() => onSelectRequest(req)}
-                      >
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                          <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
-                            {req.id}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{getTrackMeta(req.category, orderedTracks).shortLabel}</span>
-                          <span aria-hidden="true">·</span>
-                          <PriorityText priority={req.priority} />
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono">{req.environment}</span>
-                        </div>
-                        <div className="mt-1 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                          {req.title}
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                          <StatusIndicator status={req.status} />
-                          <span>
-                            Submitter: <strong className="font-medium text-[#334155] dark:text-[#CBD5E1]">{req.submitterName}</strong>
-                          </span>
-                          <span className="font-mono tabular-nums">
-                            Release: {formatShortDate(req.targetReleaseDate)}
-                          </span>
-                          {req.assigneeName && (
-                            <span>
-                              Assignee: <strong className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">{req.assigneeName}</strong>
-                            </span>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+              <div className="xl:col-span-8">
+                {filteredRequests.length === 0 ? (
+                  <EmptyState
+                    imageSrc={VERITAS_ASSETS.svg.noRequests}
+                    imageAlt="No matching intake requests"
+                    title="No requests match your filters"
+                    description="Try clearing the search query, switching tracks, or viewing all requests."
+                  />
+                ) : viewMode === 'table' ? (
+                  <div className="v-card overflow-x-auto">
+                    <table className="w-full min-w-[720px] text-left text-xs">
+                      <thead className="border-b border-[var(--v-border)] bg-[var(--v-surface-muted)]/60 text-[11px] font-semibold uppercase tracking-wide text-[var(--v-text-muted)]">
+                        <tr>
+                          <th className="px-4 py-2.5">ID</th>
+                          <th className="px-4 py-2.5">Request</th>
+                          <th className="px-4 py-2.5">Track</th>
+                          <th className="px-4 py-2.5">Priority</th>
+                          <th className="px-4 py-2.5">Status</th>
+                          <th className="px-4 py-2.5">Assignee</th>
+                          <th className="px-4 py-2.5 text-right">Release</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--v-border)]">
+                        {filteredRequests.map((req) => (
+                          <tr
+                            key={req.id}
+                            onClick={() => onSelectRequest(req)}
+                            className="cursor-pointer transition-colors hover:bg-[var(--v-surface-muted)]/50"
+                          >
+                            <td className="v-row-py px-4 font-mono font-semibold text-[var(--v-text)] tabular-nums">
+                              {req.id}
+                            </td>
+                            <td className="v-row-py px-4">
+                              <div className="font-medium text-[var(--v-text)]">{req.title}</div>
+                              <div className="text-[11px] text-[var(--v-text-muted)]">
+                                {req.applicationName} · {req.submitterName}
+                              </div>
+                            </td>
+                            <td className="v-row-py px-4 text-[var(--v-text-secondary)]">
+                              {(() => {
+                                const meta = getTrackMeta(req.category, orderedTracks);
+                                const TrackIcon = getTrackIcon(req.category, meta.label);
+                                return (
+                                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                    <TrackIcon
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      style={{ color: getTrackAccent(req.category, meta.label) }}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{meta.shortLabel}</span>
+                                  </span>
+                                );
+                              })()}
+                            </td>
+                            <td className="v-row-py px-4">
+                              <PriorityText priority={req.priority} />
+                            </td>
+                            <td className="v-row-py px-4">
+                              <StatusIndicator status={req.status} compact />
+                            </td>
+                            <td className="v-row-py px-4 text-[var(--v-text-secondary)]">
+                              {req.assigneeName || '—'}
+                            </td>
+                            <td className="v-row-py px-4 text-right font-mono text-[11px] text-[var(--v-text-muted)] tabular-nums">
+                              {formatShortDate(req.targetReleaseDate)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="v-card divide-y divide-[var(--v-border)] overflow-hidden">
+                    {filteredRequests.map((req) => {
+                      const isQuickOpen = quickAssignId === req.id;
+                      const canQuickAssign = ['submitted', 'under_review', 'assigned'].includes(
+                        req.status,
+                      );
+                      return (
+                        <div
+                          key={req.id}
+                          className="v-row-py px-5 transition-colors hover:bg-[var(--v-surface-muted)]/45"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div
+                              className="min-w-0 flex-1 cursor-pointer"
+                              onClick={() => onSelectRequest(req)}
+                            >
+                              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--v-text-muted)]">
+                                {(() => {
+                                  const meta = getTrackMeta(req.category, orderedTracks);
+                                  const TrackIcon = getTrackIcon(req.category, meta.label);
+                                  return (
+                                    <span
+                                      className="inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--v-surface-muted)]"
+                                      title={meta.label}
+                                    >
+                                      <TrackIcon
+                                        className="h-3.5 w-3.5"
+                                        style={{ color: getTrackAccent(req.category, meta.label) }}
+                                        aria-hidden="true"
+                                      />
+                                    </span>
+                                  );
+                                })()}
+                                <span className="font-mono font-semibold text-[var(--v-text)] tabular-nums">
+                                  {req.id}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{getTrackMeta(req.category, orderedTracks).shortLabel}</span>
+                                <span aria-hidden="true">·</span>
+                                <PriorityText priority={req.priority} />
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono">{req.environment}</span>
+                              </div>
+                              <div className="mt-1 text-sm font-semibold text-[var(--v-text)]">
+                                {req.title}
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--v-text-muted)]">
+                                <StatusIndicator status={req.status} compact />
+                                <span>
+                                  {req.submitterName}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono tabular-nums">
+                                  Release {formatShortDate(req.targetReleaseDate)}
+                                </span>
+                                {req.assigneeName && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="text-[var(--v-text-secondary)]">
+                                      Assigned to {req.assigneeName}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              {canQuickAssign && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    isQuickOpen ? setQuickAssignId(null) : openQuickAssign(req)
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[var(--v-primary-soft)] px-3 py-1.5 text-xs font-medium text-[#2563EB] hover:opacity-90 whitespace-nowrap dark:border-[#1E40AF]/60 dark:text-[#60A5FA]"
+                                >
+                                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {req.assigneeId ? 'Reassign' : 'Assign'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => onSelectRequest(req)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[var(--v-border-strong)] bg-[var(--v-surface)] px-3 py-1.5 text-xs font-medium text-[var(--v-text)] hover:bg-[var(--v-surface-muted)] whitespace-nowrap"
+                              >
+                                <span>Review</span>
+                                <ArrowUpRight className="h-3.5 w-3.5 text-[var(--v-text-muted)]" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {isQuickOpen && (
+                            <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg border border-[var(--v-border)] bg-[var(--v-surface-muted)]/60 p-3">
+                              <div className="min-w-[200px] flex-1">
+                                <label className="block text-[11px] font-medium text-[var(--v-text-secondary)]">
+                                  Assign Specialist
+                                </label>
+                                <select
+                                  value={quickAssignee}
+                                  onChange={(e) => setQuickAssignee(e.target.value)}
+                                  className="mt-1 w-full rounded-md border border-[var(--v-border-strong)] bg-[var(--v-surface)] px-2.5 py-1.5 text-xs text-[var(--v-text)] dark:bg-[var(--v-canvas)]"
+                                >
+                                  {specialists.map((sp) => (
+                                    <option key={sp.id} value={sp.id}>
+                                      {sp.name} ({sp.specialties.map((s) => getTrackMeta(s, orderedTracks).shortLabel).join(', ')})
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-[var(--v-text-secondary)]">
+                                  Due Date
+                                </label>
+                                <input
+                                  type="date"
+                                  value={quickDueDate}
+                                  onChange={(e) => setQuickDueDate(e.target.value)}
+                                  className="mt-1 rounded-md border border-[var(--v-border-strong)] bg-[var(--v-surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--v-text)] dark:bg-[var(--v-canvas)]"
+                                />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!quickAssignee) return;
+                                    onQuickAssign(
+                                      req.id,
+                                      quickAssignee,
+                                      quickDueDate,
+                                      req.reviewerNotes || 'Approved during reviewer queue triage.',
+                                    );
+                                    setQuickAssignId(null);
+                                  }}
+                                  className="rounded-md bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickAssignId(null)}
+                                  className="rounded-md border border-[var(--v-border-strong)] bg-[var(--v-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--v-text-secondary)] hover:bg-[var(--v-surface-muted)]"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
                           )}
                         </div>
-                        {(req.coordinationStatus || req.nextStep) && req.status !== 'completed' && (
-                          <div className="mt-1.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-                            <span
-                              className={
-                                req.coordinationStatus === 'Environment Blocked'
-                                  ? 'font-medium text-[#B91C1C] dark:text-[#FCA5A5]'
-                                  : req.coordinationStatus === 'Waiting on Team'
-                                    ? 'font-medium text-[#B45309] dark:text-[#FCD34D]'
-                                    : req.coordinationStatus === 'Ready for Sign-Off'
-                                      ? 'font-medium text-[#15803D] dark:text-[#86EFAC]'
-                                      : 'font-medium text-[#1D4ED8] dark:text-[#60A5FA]'
-                              }
-                            >
-                              {req.coordinationStatus || 'On Track'}
-                            </span>
-                            {req.nextStep && <span> · {req.nextStep}</span>}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        {canQuickAssign && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              isQuickOpen ? setQuickAssignId(null) : openQuickAssign(req)
-                            }
-                            className="inline-flex items-center gap-1 rounded-md border border-[#BFDBFE] dark:border-[#1E40AF]/60 bg-[#EFF6FF] dark:bg-[#172554]/55 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#DBEAFE] dark:hover:bg-[#1E3A8A]/70 whitespace-nowrap"
-                          >
-                            <UserCheck className="h-3.5 w-3.5" />
-                            {req.assigneeId ? 'Reassign' : 'Quick Assign'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onSelectRequest(req)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0F172A] px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/80 whitespace-nowrap"
-                        >
-                          <span>Review Details</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8]" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {isQuickOpen && (
-                      <div className="mt-3 flex flex-wrap items-end gap-3 rounded-md border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] p-3">
-                        <div className="min-w-[220px] flex-1">
-                          <label className="block text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
-                            Assign Specialist
-                          </label>
-                          <select
-                            value={quickAssignee}
-                            onChange={(e) => setQuickAssignee(e.target.value)}
-                            className="mt-1 w-full rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
-                          >
-                            {specialists.map((sp) => (
-                              <option key={sp.id} value={sp.id}>
-                                {sp.name} ({sp.specialties.map((s) => getTrackMeta(s, orderedTracks).shortLabel).join(', ')})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
-                            Due Date
-                          </label>
-                          <input
-                            type="date"
-                            value={quickDueDate}
-                            onChange={(e) => setQuickDueDate(e.target.value)}
-                            className="mt-1 rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-[#0F172A] dark:text-[#F1F5F9]"
-                          />
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!quickAssignee) return;
-                              onQuickAssign(
-                                req.id,
-                                quickAssignee,
-                                quickDueDate,
-                                req.reviewerNotes || 'Approved during reviewer queue triage.',
-                              );
-                              setQuickAssignId(null);
-                            }}
-                            className="rounded bg-[#1D4ED8] dark:bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1E40AF] dark:hover:bg-[#1D4ED8]"
-                          >
-                            Confirm Assign
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setQuickAssignId(null)}
-                            className="rounded border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0F172A] px-2.5 py-1.5 text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                      );
+                    })}
                   </div>
-                );
-              })}
+                )}
+              </div>
+
+              <aside className="v-card v-card-pad self-start space-y-4 xl:col-span-4">
+                <div className="border-b border-[var(--v-border)] pb-3">
+                  <h2 className="font-display text-sm font-semibold text-[var(--v-text)]">
+                    Specialist Capacity
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--v-text-muted)]">
+                    Current workload derived from active assignments
+                  </p>
+                </div>
+
+                {specialistLoad.length === 0 ? (
+                  <p className="text-xs text-[var(--v-text-muted)]">
+                    No active team members found.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {specialistLoad.map(({ user, activeCount, completedCount: done }) => (
+                      <div key={user.id} className="space-y-1">
+                        <CapacityBar
+                          name={user.name}
+                          role={user.title}
+                          activeCount={activeCount}
+                          completedCount={done}
+                          maxActive={maxSpecialistLoad}
+                        />
+                        <div className="text-[11px] text-[var(--v-text-muted)]">
+                          {user.specialties.length > 0
+                            ? user.specialties
+                                .map((s) => getTrackMeta(s, orderedTracks).shortLabel)
+                                .join(' · ')
+                            : 'General'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </aside>
             </div>
           )}
-        </div>
 
-        <aside className="xl:col-span-4 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] self-start">
-          <div className="border-b border-[#E2E8F0] dark:border-[#1E293B] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              Specialist Capacity & Specialties
-            </h2>
-            <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
-              Active workload per testing team member
-            </p>
-          </div>
-          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1E293B]">
-            {specialistLoad.map(({ user, activeCount, completedCount: done }) => (
-              <div key={user.id} className="px-5 py-3.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="font-medium text-sm text-[#0F172A] dark:text-[#F1F5F9]">{user.name}</div>
-                  <div className="font-mono text-xs text-[#334155] dark:text-[#CBD5E1] tabular-nums">
-                    {activeCount} active · {done} done
-                  </div>
-                </div>
-                <div className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">{user.title}</div>
-                <div className="mt-1.5 text-xs text-[#475569] dark:text-[#94A3B8]">
-                  Tracks:{' '}
-                  {user.specialties.length > 0
-                    ? user.specialties.map((s) => getTrackMeta(s, orderedTracks).shortLabel).join(' · ')
-                    : 'General'}
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
-      </div>
+          {Object.keys(STATUS_META).length === 0 && null}
         </>
       )}
     </div>

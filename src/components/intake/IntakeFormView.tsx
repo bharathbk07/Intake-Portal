@@ -5,14 +5,18 @@ import {
   ArrowRight,
   Check,
   CheckSquare,
+  ClipboardList,
   CornerDownRight,
   GitBranch,
   Loader2,
-  Lock,
+  Network,
+  Pencil,
   RotateCcw,
   Send,
+  ShieldCheck,
   Sparkles,
   Square,
+  Target,
 } from 'lucide-react';
 import { getTrackMeta, resolveTracks } from '../../data/seedData';
 import {
@@ -35,6 +39,10 @@ import {
   isQuestionActive,
 } from '../../utils/branching';
 import { BranchingMap } from './BranchingMap';
+import { TechnicalHelpToggle } from './TechnicalHelpPopover';
+import { getTrackVisual, VERITAS_ASSETS } from '../ui/veritasAssets';
+import { VeritasAssetImage } from '../ui/VeritasPrimitives';
+import { getTrackIcon, SectionVisualBanner } from '../ui/VisualHelpers';
 
 interface IntakeFormViewProps {
   questions: IntakeQuestion[];
@@ -45,6 +53,7 @@ interface IntakeFormViewProps {
   editingRequest?: IntakeRequest | null;
   previewMode?: boolean;
   publicMode?: boolean;
+  demoLabMode?: boolean;
   publicAiStatus?: PublicAiStatus | null;
   submitting?: boolean;
   submitError?: string;
@@ -87,24 +96,28 @@ function getSteps(category: TestCategory) {
       id: 0,
       title: 'Track & Basics',
       subtitle: 'Service, environment, priority & release date',
+      icon: ClipboardList,
     },
     {
       id: 1,
       title: 'Scope & Context',
       subtitle: 'Architecture, critical journeys & data tier',
+      icon: Network,
     },
     {
       id: 2,
-      title: category === 'e2e' ? 'E2E Test Plan' : 'Track Requirements',
+      title: category === 'e2e' ? 'E2E Quality Plan' : 'Engineering Plan',
       subtitle:
         category === 'e2e'
-          ? 'Dependencies, channels, data, criteria & window'
+          ? 'Dependencies, channels, gates & test window'
           : 'Tailored to your track and selections',
+      icon: Target,
     },
     {
       id: 3,
       title: 'Readiness & Submit',
-      subtitle: 'Environment check and final review',
+      subtitle: 'Environment check, AI tips & review',
+      icon: ShieldCheck,
     },
   ] as const;
 }
@@ -124,6 +137,7 @@ export function IntakeFormView({
   editingRequest,
   previewMode = false,
   publicMode = false,
+  demoLabMode = false,
   publicAiStatus = null,
   submitting = false,
   submitError = '',
@@ -741,6 +755,7 @@ export function IntakeFormView({
           {q.helperText && (
             <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">{q.helperText}</p>
           )}
+          <TechnicalHelpToggle question={q} />
 
           <div className="mt-3.5">
             {q.type === 'text' && (
@@ -917,28 +932,29 @@ export function IntakeFormView({
 
   if (!settings.submissionsOpen && !editingRequest && !previewMode) {
     return (
-      <div className="mx-auto max-w-3xl rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-8">
-        <div className="flex items-start gap-3">
-          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309] dark:text-[#FCD34D]" />
-          <div>
-            <h2 className="text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              New Intake Submissions Paused
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-              {settings.pausedMessage || 'Portal administrator has temporarily paused new intake requests.'}
-            </p>
-            {!publicMode && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="mt-6 inline-flex items-center gap-2 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0F172A] px-4 py-2 text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/80"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Return to Requests
-              </button>
-            )}
-          </div>
-        </div>
+      <div className="mx-auto max-w-2xl rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-8 text-center">
+        <img
+          src={VERITAS_ASSETS.svg.pausedIntake}
+          alt="New intake submissions temporarily paused"
+          className="mx-auto h-28 w-auto"
+          referrerPolicy="no-referrer"
+        />
+        <h2 className="mt-4 font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+          New Intake Submissions Paused
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+          {settings.pausedMessage || 'Portal administrator has temporarily paused new intake requests.'}
+        </p>
+        {!publicMode && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-6 inline-flex items-center gap-2 rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0F172A] px-4 py-2 text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/80"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Return to Requests
+          </button>
+        )}
       </div>
     );
   }
@@ -1100,6 +1116,58 @@ export function IntakeFormView({
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Primary Guided Form Column */}
           <form onSubmit={handleSubmit} className="space-y-5 lg:col-span-8">
+            {demoLabMode && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C4B5FD] bg-[#F5F3FF] px-4 py-2.5 text-xs text-[#4C1D95] dark:border-[#6D28D9] dark:bg-[#1E1338] dark:text-[#DDD6FE]">
+                <span>
+                  <strong>Experience Lab Shortcut:</strong> Populate realistic sample answers for the selected track &amp; active branches, then edit or submit normally.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const activeTrackLabel = getTrackMeta(category, orderedTracks).shortLabel;
+                    setTitle(`Claims Processing Engine — ${activeTrackLabel} Release Gate`);
+                    setApplicationName('Claims Processing Engine');
+                    setBusinessUnit('Core Operations');
+                    setPriority('P1 - High');
+                    setEnvironment('PERF');
+                    setTargetReleaseDate('2027-02-15');
+                    const sampleAnswers: Record<string, AnswerValue> = {};
+                    for (const q of questions) {
+                      if (!q.isVisible) continue;
+                      if (q.categoryScope !== 'all' && q.categoryScope !== category) continue;
+                      if (q.type === 'boolean') sampleAnswers[q.id] = true;
+                      else if (q.type === 'select' && q.options?.length) sampleAnswers[q.id] = q.options[0];
+                      else if (q.type === 'multiselect' && q.options?.length) sampleAnswers[q.id] = q.options.slice(0, 2);
+                      else if (q.type === 'number') sampleAnswers[q.id] = '4200';
+                      else if (q.type === 'date') sampleAnswers[q.id] = '2027-02-15';
+                      else sampleAnswers[q.id] = `Synthetic ${activeTrackLabel} sample detail for Claims Processing Engine (p95 <= 250ms, 4,200 TPS).`;
+                    }
+                    // Second pass for newly revealed conditional questions
+                    for (const q of questions) {
+                      if (!q.isVisible) continue;
+                      if (q.categoryScope !== 'all' && q.categoryScope !== category) continue;
+                      if (!isQuestionActive(q, questions, category, sampleAnswers)) continue;
+                      if (sampleAnswers[q.id] !== undefined) continue;
+                      if (q.type === 'boolean') sampleAnswers[q.id] = true;
+                      else if (q.type === 'select' && q.options?.length) sampleAnswers[q.id] = q.options[0];
+                      else if (q.type === 'multiselect' && q.options?.length) sampleAnswers[q.id] = q.options.slice(0, 2);
+                      else if (q.type === 'number') sampleAnswers[q.id] = '250';
+                      else if (q.type === 'date') sampleAnswers[q.id] = '2027-02-15';
+                      else sampleAnswers[q.id] = 'Sample conditional response for Experience Lab validation.';
+                    }
+                    setAnswers((prev) => ({ ...prev, ...sampleAnswers }));
+                    setErrors({});
+                    setMaxVisitedStep(3);
+                    setStepNotice('');
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#6D28D9] px-3 py-1.5 font-medium text-white hover:bg-[#5B21B6]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Fill Sample Answers
+                </button>
+              </div>
+            )}
+
             {/* Compact mobile stepper */}
             <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-4 py-3 lg:hidden">
               <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -1141,10 +1209,19 @@ export function IntakeFormView({
 
             {step === 0 && (
               <div className="space-y-5">
-                <section className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-6">
+                <SectionVisualBanner
+                  imageSrc={VERITAS_ASSETS.intakeBasics}
+                  imageAlt="Application intake blueprint and release calendar illustration"
+                  kicker="Step 1 of 4 · Track & Basics"
+                  title="Choose your engagement track & core context"
+                  description="Select the testing and engineering discipline that fits your release, then capture ownership, environment, priority, and target date."
+                  icon={ClipboardList}
+                />
+
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-6">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      Choose Testing Track
+                      Choose Testing &amp; Engineering Track
                     </h2>
                     <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                       Tailors questions automatically
@@ -1156,6 +1233,7 @@ export function IntakeFormView({
                       const cat = track.id;
                       const selected = category === cat;
                       const isPrimary = Boolean(track.isPrimary);
+                      const TrackIcon = getTrackIcon(track.id, track.label);
                       return (
                         <button
                           key={cat}
@@ -1165,26 +1243,43 @@ export function IntakeFormView({
                             setCategory(cat);
                             setStepNotice('');
                           }}
-                          className={`rounded-lg border p-4 text-left transition-colors ${
+                          className={`group flex overflow-hidden rounded-xl border text-left transition-colors ${
                             selected
                               ? 'border-[#1D4ED8] dark:border-[#60A5FA] bg-[#EFF6FF]/65 dark:bg-[#172554]/40 text-[#0F172A] dark:text-[#F1F5F9]'
                               : 'border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] hover:border-[#CBD5E1] dark:hover:border-[#475569] hover:bg-white dark:hover:bg-[#1E293B]'
                           } ${editingRequest ? 'cursor-not-allowed opacity-80' : ''}`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                              {track.label}
-                            </span>
-                            {selected && <Check className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-[#60A5FA]" />}
+                          <div className="relative hidden w-24 shrink-0 border-r border-[#E2E8F0] bg-[#F4F7FC] sm:block dark:border-[#1E293B] dark:bg-[#111C33]">
+                            <VeritasAssetImage
+                              src={getTrackVisual(track.id, track.label)}
+                              alt={`${track.shortLabel} illustration`}
+                              className="h-full w-full object-cover dark:opacity-90"
+                            />
                           </div>
-                          {isPrimary && (
-                            <div className="mt-0.5 text-[11px] font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                              Primary focus track
+                          <div className="flex flex-1 flex-col justify-between p-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <TrackIcon
+                                  className={`h-4 w-4 shrink-0 ${
+                                    selected ? 'text-[#1D4ED8] dark:text-[#60A5FA]' : 'text-[#64748B] dark:text-[#94A3B8]'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {track.label}
+                                </span>
+                              </div>
+                              {selected && <Check className="h-4 w-4 shrink-0 text-[#1D4ED8] dark:text-[#60A5FA]" />}
                             </div>
-                          )}
-                          <p className="mt-1.5 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
-                            {track.description}
-                          </p>
+                            {isPrimary && (
+                              <div className="mt-0.5 text-[11px] font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
+                                Primary focus track
+                              </div>
+                            )}
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+                              {track.description}
+                            </p>
+                          </div>
                         </button>
                       );
                     })}
@@ -1328,20 +1423,38 @@ export function IntakeFormView({
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
+                    <div className="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-12">
+                      <div className="sm:col-span-7">
                         <label className="block text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">Priority</label>
-                        <select
-                          value={priority}
-                          onChange={(e) => setPriority(e.target.value as RequestPriority)}
-                          className="mt-1.5 w-full rounded-md border border-[#CBD5E1] dark:border-[#334155] bg-white dark:bg-[#0B1120] px-3 py-2.5 text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:border-[#1D4ED8] dark:focus:border-[#60A5FA] focus:outline-none"
-                        >
-                          <option value="P0 - Critical">P0 - Critical</option>
-                          <option value="P1 - High">P1 - High</option>
-                          <option value="P2 - Standard">P2 - Standard</option>
-                        </select>
+                        <div className="mt-1.5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Request priority">
+                          {(
+                            [
+                              { value: 'P0 - Critical', short: 'P0 Critical', tone: 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] dark:bg-[#450A0A]/55 dark:text-[#FCA5A5]' },
+                              { value: 'P1 - High', short: 'P1 High', tone: 'border-[#D97706] bg-[#FFFBEB] text-[#92400E] dark:bg-[#451A03]/55 dark:text-[#FCD34D]' },
+                              { value: 'P2 - Standard', short: 'P2 Standard', tone: 'border-[#2563EB] bg-[#EFF6FF] text-[#1E3A8A] dark:bg-[#172554]/55 dark:text-[#BFDBFE]' },
+                            ] as const
+                          ).map((p) => {
+                            const active = priority === p.value;
+                            return (
+                              <button
+                                key={p.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
+                                onClick={() => setPriority(p.value)}
+                                className={`rounded-md border px-2.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                                  active
+                                    ? p.tone
+                                    : 'border-[#CBD5E1] dark:border-[#334155] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#1E293B]'
+                                }`}
+                              >
+                                {p.short}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <div>
+                      <div className="sm:col-span-5">
                         <label className="block text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                           Target Release <span className="text-[#B91C1C] dark:text-[#FCA5A5]">*</span>
                         </label>
@@ -1366,30 +1479,70 @@ export function IntakeFormView({
               </div>
             )}
 
-            {step === 1 && renderStepContent(1)}
-            {step === 2 && renderStepContent(2)}
+            {step === 1 && (
+              <div className="space-y-5">
+                <SectionVisualBanner
+                  imageSrc={VERITAS_ASSETS.intakeScope}
+                  imageAlt="System architecture and connected business workflow diagram"
+                  kicker="Step 2 of 4 · Scope & Context"
+                  title="Map your architecture, critical journeys & data tier"
+                  description="Share how your service interacts with upstream/downstream systems so reviewers scope dependencies accurately."
+                  icon={Network}
+                />
+                {renderStepContent(1)}
+              </div>
+            )}
+            {step === 2 && (
+              <div className="space-y-5">
+                <SectionVisualBanner
+                  imageSrc={VERITAS_ASSETS.intakeRequirements}
+                  imageAlt="Engineering workload profiles and precision SLA gauges"
+                  kicker={`Step 3 of 4 · ${steps[2].title}`}
+                  title={`${getTrackMeta(category, orderedTracks).shortLabel} engineering & validation plan`}
+                  description="Specify both testing coverage and engineering deliverables — expand “What is this?” on technical fields for quick visual guides."
+                  icon={Target}
+                />
+                {renderStepContent(2)}
+              </div>
+            )}
 
             {step === 3 && (
               <div className="space-y-5">
+                <SectionVisualBanner
+                  imageSrc={VERITAS_ASSETS.intakeReadiness}
+                  imageAlt="Test readiness checklist and intelligent follow-up prism"
+                  kicker="Step 4 of 4 · Readiness & Submit"
+                  title="Verify environment readiness & review your brief"
+                  description="Confirm environment parity, optionally run smart follow-up checks, and review grouped sections before submitting."
+                  icon={ShieldCheck}
+                />
                 {renderStepContent(3)}
 
-                <section className="rounded-lg border border-[#BFDBFE] dark:border-[#1E40AF]/60 bg-white dark:bg-[#0F172A] p-6">
+                <section className="rounded-xl border border-[#DDD6FE] dark:border-[#5B21B6]/60 bg-white dark:bg-[#0F172A] p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] dark:border-[#1E293B] pb-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
-                        <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                          AI Follow-Up Clarifications
-                        </h2>
-                      </div>
-                      <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        Checks your inputs for hidden gaps and suggests a few extra questions so the Internal Testing Reviewer has complete context.
-                      </p>
-                      <div className="mt-2 text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
-                        {effectiveAiStatus?.mode === 'disabled' ? (
-                          <span className="text-[#64748B] dark:text-[#94A3B8]">
-                            Follow-up suggestions are currently disabled — you can submit your request normally.
-                          </span>
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={VERITAS_ASSETS.svg.aiFollowups}
+                        alt=""
+                        aria-hidden="true"
+                        className="hidden h-12 w-12 shrink-0 rounded-lg sm:block"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-[#7C3AED] dark:text-[#C4B5FD]" />
+                          <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                            AI Follow-Up Clarifications
+                          </h2>
+                        </div>
+                        <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                          Checks your inputs for hidden gaps and suggests a few extra questions so the Internal Testing Reviewer has complete context.
+                        </p>
+                        <div className="mt-2 text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
+                          {effectiveAiStatus?.mode === 'disabled' ? (
+                            <span className="text-[#64748B] dark:text-[#94A3B8]">
+                              Follow-up suggestions are currently disabled — you can submit your request normally.
+                            </span>
                         ) : effectiveAiStatus?.configured ? (
                           <span>
                             Ready
@@ -1419,6 +1572,7 @@ export function IntakeFormView({
                             {effectiveAiStatus?.maxQuestions ? ` (up to ${effectiveAiStatus.maxQuestions})` : ''} are available while the live AI service is unconfigured.
                           </span>
                         )}
+                        </div>
                       </div>
                     </div>
 
@@ -1547,84 +1701,137 @@ export function IntakeFormView({
                   )}
                 </section>
 
-                <section className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-6">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#1E293B] pb-3">
                     <div>
                       <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Review Summary Before Submitting
                       </h2>
                       <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        Only active questions along your chosen path are sent to the Internal Testing Reviewer.
+                        Grouped by section — use Edit to jump straight back to any step.
                       </p>
                     </div>
-                    <span className="font-mono text-xs text-[#475569] dark:text-[#94A3B8] tabular-nums">
-                      {activeQuestions.length} fields
+                    <span className="font-mono text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
+                      {totalRequiredDone}/{totalRequired} required ready
                     </span>
                   </div>
 
-                  <dl className="mt-3 divide-y divide-[#F1F5F9] dark:divide-[#1E293B]/70 text-sm">
-                    {publicMode && (
-                      <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3">
-                        <dt className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Contact</dt>
-                        <dd className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2">
-                          {submitterName || '—'} · <span className="font-mono">{submitterEmail || '—'}</span>
-                        </dd>
+                  {[
+                    {
+                      stepId: 0,
+                      title: 'Application Identity & Basics',
+                      icon: ClipboardList,
+                      items: [
+                        ...(publicMode
+                          ? [{ id: 'contact', label: 'Contact', value: `${submitterName || '—'} · ${submitterEmail || '—'}`, isChild: false }]
+                          : []),
+                        { id: 'track', label: 'Track & Priority', value: `${getTrackMeta(category, orderedTracks).label} · ${priority}`, isChild: false },
+                        { id: 'service', label: 'Title & Service', value: `${title || '—'} · ${applicationName || '—'} (${businessUnit || '—'})`, isChild: false },
+                        { id: 'env', label: 'Environment & Release', value: `${environment || '—'} · Target ${targetReleaseDate}`, isChild: false },
+                      ],
+                    },
+                    ...[
+                      { stepId: 1, title: 'Scope & System Context', icon: Network, list: stepQuestions[1] || [] },
+                      { stepId: 2, title: steps[2].title, icon: Target, list: stepQuestions[2] || [] },
+                      { stepId: 3, title: 'Environment & Readiness', icon: ShieldCheck, list: stepQuestions[3] || [] },
+                    ].map((group) => ({
+                      stepId: group.stepId,
+                      title: group.title,
+                      icon: group.icon,
+                      items: group.list.map((q) => {
+                        const val = answers[q.id];
+                        const display = Array.isArray(val)
+                          ? val.join(' · ') || '—'
+                          : typeof val === 'boolean'
+                            ? val
+                              ? 'Yes'
+                              : 'No, gaps exist'
+                            : typeof val === 'string' && val.trim()
+                              ? val
+                              : '—';
+                        return { id: q.id, label: q.label, value: display, isChild: Boolean(q.condition) };
+                      }),
+                    })),
+                  ].map((group) => {
+                    const GroupIcon = group.icon;
+                    const st = stepStats[group.stepId];
+                    const complete = st && st.reqTotal > 0 && st.reqDone === st.reqTotal;
+                    return (
+                      <div
+                        key={group.title}
+                        className="rounded-lg border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC]/60 dark:bg-[#0B1120]/60 p-4"
+                      >
+                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                            <GroupIcon className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                            <span>{group.title}</span>
+                            <span
+                              className={`font-mono text-[10px] font-medium tabular-nums ${
+                                complete
+                                  ? 'text-[#15803D] dark:text-[#86EFAC]'
+                                  : 'text-[#B45309] dark:text-[#FCD34D]'
+                              }`}
+                            >
+                              ({st.reqDone}/{st.reqTotal} req)
+                            </span>
+                          </div>
+                          {group.stepId !== 3 && (
+                            <button
+                              type="button"
+                              onClick={() => handleJumpToStep(group.stepId)}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              Edit
+                            </button>
+                          )}
+                        </div>
+                        {group.items.length === 0 ? (
+                          <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                            No active fields in this section.
+                          </p>
+                        ) : (
+                          <dl className="divide-y divide-[#E2E8F0]/70 dark:divide-[#1E293B]/70 text-xs">
+                            {group.items.map((item) => (
+                              <div key={item.id} className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                                <dt className="font-medium text-[#64748B] dark:text-[#94A3B8]">
+                                  {item.isChild && (
+                                    <CornerDownRight className="mr-1 inline h-3 w-3 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                                  )}
+                                  {item.label}
+                                </dt>
+                                <dd className="whitespace-pre-line text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2">
+                                  {item.value}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {aiSession &&
+                    aiSession.questions.some((fq) => (aiAnswers[fq.id] || '').trim().length > 0) && (
+                      <div className="rounded-lg border border-[#DDD6FE] dark:border-[#5B21B6]/60 bg-[#F5F3FF]/50 dark:bg-[#2E1065]/25 p-4">
+                        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#6D28D9] dark:text-[#C4B5FD]">
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>AI Follow-Up Clarifications</span>
+                        </div>
+                        <dl className="divide-y divide-[#DDD6FE]/70 dark:divide-[#5B21B6]/40 text-xs">
+                          {aiSession.questions
+                            .filter((fq) => (aiAnswers[fq.id] || '').trim().length > 0)
+                            .map((fq) => (
+                              <div key={fq.id} className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3">
+                                <dt className="font-medium text-[#5B21B6] dark:text-[#DDD6FE]">{fq.label}</dt>
+                                <dd className="whitespace-pre-line text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2">
+                                  {aiAnswers[fq.id]}
+                                </dd>
+                              </div>
+                            ))}
+                        </dl>
                       </div>
                     )}
-                    <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3">
-                      <dt className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Track & Priority</dt>
-                      <dd className="text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2">
-                        {getTrackMeta(category, orderedTracks).label} · {priority}
-                      </dd>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3">
-                      <dt className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Service & Release</dt>
-                      <dd className="text-xs text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2">
-                        {title || '—'} · {applicationName || '—'} ·{' '}
-                        <span className="font-mono">{environment || '—'}</span> · Target{' '}
-                        <span className="font-mono tabular-nums">{targetReleaseDate}</span>
-                      </dd>
-                    </div>
-                    {activeQuestions.map((q) => {
-                      const val = answers[q.id];
-                      const display = Array.isArray(val)
-                        ? val.join(' · ') || '—'
-                        : typeof val === 'boolean'
-                          ? val
-                            ? 'Yes'
-                            : 'No, gaps exist'
-                          : typeof val === 'string' && val.trim()
-                            ? val
-                            : '—';
-                      return (
-                        <div key={q.id} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3">
-                          <dt className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
-                            {q.condition && (
-                              <CornerDownRight className="mr-1 inline h-3 w-3 text-[#1D4ED8] dark:text-[#60A5FA]" />
-                            )}
-                            {q.label}
-                          </dt>
-                          <dd className="text-xs text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2 whitespace-pre-line">
-                            {display}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                    {aiSession &&
-                      aiSession.questions
-                        .filter((fq) => (aiAnswers[fq.id] || '').trim().length > 0)
-                        .map((fq) => (
-                          <div key={fq.id} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-3">
-                            <dt className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
-                              <Sparkles className="mr-1 inline h-3 w-3" />
-                              {fq.label}
-                            </dt>
-                            <dd className="text-xs text-[#0F172A] dark:text-[#F1F5F9] sm:col-span-2 whitespace-pre-line">
-                              {aiAnswers[fq.id]}
-                            </dd>
-                          </div>
-                        ))}
-                  </dl>
                 </section>
               </div>
             )}
@@ -1746,7 +1953,7 @@ export function IntakeFormView({
                       } ${clickable ? 'cursor-pointer' : 'cursor-not-allowed opacity-65'}`}
                     >
                       <span
-                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold tabular-nums ${
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                           isCurrent
                             ? 'bg-[#1D4ED8] dark:bg-[#2563EB] text-white'
                             : isComplete
@@ -1754,7 +1961,11 @@ export function IntakeFormView({
                               : 'bg-[#E2E8F0] dark:bg-[#334155] text-[#475569] dark:text-[#94A3B8]'
                         }`}
                       >
-                        {isComplete && !isCurrent ? <Check className="h-3 w-3" /> : s.id + 1}
+                        {isComplete && !isCurrent ? (
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <s.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">

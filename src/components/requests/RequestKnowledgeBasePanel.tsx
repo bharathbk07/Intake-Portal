@@ -2,16 +2,19 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  ChevronDown,
   ExternalLink,
   Loader2,
   Lock,
   RefreshCw,
   ShieldAlert,
   Sparkles,
+  Terminal,
   WifiOff,
 } from 'lucide-react';
 import { IntakeRequest, McpDemoScenario, McpStatus, RequestKnowledgeBase } from '../../types/portal';
 import { portalApi } from '../../utils/api';
+import { SourceSystemIcon } from '../ui/VisualHelpers';
 
 interface RequestKnowledgeBasePanelProps {
   request: IntakeRequest;
@@ -290,8 +293,9 @@ export function RequestKnowledgeBasePanel({ request }: RequestKnowledgeBasePanel
 
           <div>
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                Relevant Prior Jira Stories & Acceptance Criteria
+              <h4 className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                <SourceSystemIcon system="jira" size={16} />
+                <span>Relevant Prior Jira Stories &amp; Acceptance Criteria</span>
               </h4>
               <span className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
                 {kb.jiraStories.length} record{kb.jiraStories.length === 1 ? '' : 's'}
@@ -311,9 +315,12 @@ export function RequestKnowledgeBasePanel({ request }: RequestKnowledgeBasePanel
                       className="rounded-md border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] p-3.5 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                          <span className="font-mono text-[#1D4ED8] dark:text-[#60A5FA]">{story.key}</span>{' '}
-                          {story.title}
+                        <div className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          <SourceSystemIcon system="jira" size={15} />
+                          <span>
+                            <span className="font-mono text-[#1D4ED8] dark:text-[#60A5FA]">{story.key}</span>{' '}
+                            {story.title}
+                          </span>
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                           {story.status} · {story.owner}
@@ -360,8 +367,9 @@ export function RequestKnowledgeBasePanel({ request }: RequestKnowledgeBasePanel
 
           <div>
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                Confluence References & Runbooks
+              <h4 className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                <SourceSystemIcon system="confluence" size={16} />
+                <span>Confluence References &amp; Runbooks</span>
               </h4>
               <span className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] tabular-nums">
                 {kb.confluencePages.length} page{kb.confluencePages.length === 1 ? '' : 's'}
@@ -381,8 +389,9 @@ export function RequestKnowledgeBasePanel({ request }: RequestKnowledgeBasePanel
                       className="rounded-md border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] p-3 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                          {page.title}
+                        <span className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                          <SourceSystemIcon system="confluence" size={15} />
+                          <span>{page.title}</span>
                         </span>
                         <span className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                           {page.space} · Updated {page.updatedAt}
@@ -412,11 +421,15 @@ export function RequestKnowledgeBasePanel({ request }: RequestKnowledgeBasePanel
           </div>
 
           {kb.toolTrace.length > 0 && (
-            <div className="border-t border-[#E2E8F0] dark:border-[#1E293B] pt-3">
-              <div className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
-                Read-Only Agent Tool Execution Log
-              </div>
-              <div className="mt-1.5 divide-y divide-[#F1F5F9] dark:divide-[#1E293B]/70 rounded-md border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] px-3 text-[11px]">
+            <details className="group border-t border-[#E2E8F0] dark:border-[#1E293B] pt-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-semibold text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Terminal className="h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
+                  Read-Only Agent Tool Execution Log ({kb.toolTrace.length} calls)
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-2 divide-y divide-[#F1F5F9] dark:divide-[#1E293B]/70 rounded-md border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] px-3 text-[11px]">
                 {kb.toolTrace.map((t, i) => (
                   <div key={`${t.tool}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
                     <div>
@@ -439,7 +452,7 @@ export function RequestKnowledgeBasePanel({ request }: RequestKnowledgeBasePanel
                   </div>
                 ))}
               </div>
-            </div>
+            </details>
           )}
         </div>
       )}

@@ -12,17 +12,18 @@ import { RequestPriority, RequestStatus } from '../../types/portal';
 
 interface StatusIndicatorProps {
   status: RequestStatus;
+  compact?: boolean;
 }
 
-export function StatusIndicator({ status }: StatusIndicatorProps) {
+export function StatusIndicator({ status, compact = false }: StatusIndicatorProps) {
   const meta = STATUS_META[status];
 
   const toneStyles: Record<typeof meta.tone, string> = {
-    neutral: 'text-[#475569] dark:text-[#94A3B8] bg-[#F1F5F9] dark:bg-[#1E293B] border-[#E2E8F0] dark:border-[#1E293B]',
-    info: 'text-[#1D4ED8] dark:text-[#60A5FA] bg-[#EFF6FF] dark:bg-[#172554]/55 border-[#BFDBFE] dark:border-[#1E40AF]/60',
-    warning: 'text-[#B45309] dark:text-[#FCD34D] bg-[#FFFBEB] dark:bg-[#451A03]/55 border-[#FDE68A] dark:border-[#92400E]/70',
-    success: 'text-[#15803D] dark:text-[#86EFAC] bg-[#F0FDF4] dark:bg-[#052E16]/55 border-[#BBF7D0] dark:border-[#166534]/70',
-    danger: 'text-[#B91C1C] dark:text-[#FCA5A5] bg-[#FEF2F2] dark:bg-[#450A0A]/55 border-[#FECACA] dark:border-[#991B1B]/70',
+    neutral: 'text-[#475569] dark:text-[#94A3B8]',
+    info: 'text-[#1D4ED8] dark:text-[#60A5FA]',
+    warning: 'text-[#B45309] dark:text-[#FCD34D]',
+    success: 'text-[#15803D] dark:text-[#86EFAC]',
+    danger: 'text-[#B91C1C] dark:text-[#FCA5A5]',
   };
 
   const Icon =
@@ -42,9 +43,11 @@ export function StatusIndicator({ status }: StatusIndicatorProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${toneStyles[meta.tone]}`}
+      className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap ${
+        compact ? 'text-[11px]' : 'text-xs'
+      } ${toneStyles[meta.tone]}`}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Icon className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} shrink-0`} aria-hidden="true" />
       <span>{meta.label}</span>
     </span>
   );
@@ -57,5 +60,9 @@ export function PriorityText({ priority }: { priority: RequestPriority }) {
       ? 'text-[#B45309] dark:text-[#FCD34D] font-medium'
       : 'text-[#475569] dark:text-[#94A3B8] font-normal';
 
-  return <span className={`text-xs font-mono tabular-nums whitespace-nowrap ${colorClass}`}>{priority}</span>;
+  return (
+    <span className={`font-mono text-xs tabular-nums whitespace-nowrap ${colorClass}`}>
+      {priority}
+    </span>
+  );
 }

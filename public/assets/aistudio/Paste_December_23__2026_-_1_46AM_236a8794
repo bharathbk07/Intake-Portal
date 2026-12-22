@@ -1,0 +1,2367 @@
+# Veritas NFT — Python-First Backend Architecture Migration
+
+## 1. Role and Mission
+
+Act as a Principal Software Architect, Senior Python Engineer, Distributed Systems Architect, AI Platform Engineer, DevSecOps Architect, Performance Engineer, Security Architect and Site Reliability Engineer.
+
+Migrate the complete existing Veritas NFT backend from Node.js, Express, JavaScript and `.mjs` modules to a Python-first, cloud-native microservices architecture.
+
+Name this initiative:
+
+**Veritas Architecture 4.0 — Python-Native Engineering Intelligence Platform**
+
+The target application must provide:
+
+- Python-based backend services.
+- FastAPI-based REST APIs.
+- React and TypeScript micro-frontends.
+- Domain-driven microservices.
+- API gateway and Backend for Frontend.
+- Zero Trust security.
+- Event-driven processing.
+- Durable asynchronous workflows.
+- PostgreSQL-based persistence.
+- AI-powered Application Intelligence.
+- Jira and Confluence ingestion.
+- Login-free Veritas Experience Lab.
+- Independent service scaling.
+- Distributed observability.
+- Kubernetes and OpenShift compatibility.
+- Automated functional and non-functional testing.
+
+The final production application must not require a Node.js application server.
+
+Node.js may remain as a frontend build and development dependency.
+
+Preserve the existing user experience, visual assets, design system, application functionality and previously implemented architectural capabilities.
+
+Do not perform another unnecessary UI redesign.
+
+---
+
+# 2. Mandatory Current-State Code Audit
+
+Before modifying the application, inspect the entire current repository.
+
+Do not rely solely on README files, previous implementation reports or architecture diagrams.
+
+Inspect actual source code and runtime configurations.
+
+## 2.1 Backend Inventory
+
+Identify every:
+
+- `.mjs` backend file.
+- `.js` backend file.
+- Node.js server entry point.
+- Express route.
+- Middleware.
+- Authentication module.
+- Authorization module.
+- Business service.
+- Database operation.
+- Python subprocess invocation.
+- Background job.
+- Scheduler.
+- Integration adapter.
+- MCP client.
+- LiteLLM client.
+- AI processing module.
+- Validation function.
+- Error handler.
+- Logging module.
+- Rate limiter.
+- Configuration module.
+- Demo implementation.
+- Seed-data generator.
+
+For every module, document:
+
+- Current responsibility.
+- Dependencies.
+- Input and output contracts.
+- Business rules.
+- Security requirements.
+- Data ownership.
+- Python replacement.
+- Migration complexity.
+- Regression risk.
+- Required tests.
+
+## 2.2 Frontend Inventory
+
+Identify all:
+
+- React applications.
+- Micro-frontends.
+- Frontend routes.
+- API clients.
+- Authentication dependencies.
+- Request and response types.
+- Public intake components.
+- Internal workspaces.
+- Application Intelligence pages.
+- Administration pages.
+- Demo Mode components.
+- Shared design system components.
+
+Determine which frontend components depend on Node.js-specific backend behaviour.
+
+Preserve the frontend unless changes are required for backend compatibility.
+
+## 2.3 Data Inventory
+
+Inspect:
+
+- Current database engines.
+- Database schemas.
+- Tables.
+- Relationships.
+- Constraints.
+- Indexes.
+- Transactions.
+- Existing migration scripts.
+- Demo datasets.
+- Knowledge profiles.
+- Source documents.
+- Embeddings.
+- Job execution records.
+- Audit records.
+
+## 2.4 Migration Matrix
+
+Create a detailed migration matrix:
+
+| Existing module | Responsibility | Python replacement | Dependencies | Migration phase | Verification status |
+|---|---|---|---|---|---|
+
+Classify findings as:
+
+- Verified from source.
+- Verified through execution.
+- Inferred.
+- Requires further investigation.
+
+Do not invent existing functionality or architectural weaknesses.
+
+---
+
+# 3. Migration Principles
+
+Follow these principles throughout implementation.
+
+## 3.1 Functional Parity First
+
+Preserve all existing implemented business capabilities.
+
+Do not remove functionality merely because it is difficult to migrate.
+
+Preserve:
+
+- API contracts.
+- Request identifiers.
+- Existing data.
+- Business validation.
+- User permissions.
+- Questionnaire branching.
+- Request lifecycle.
+- Application Intelligence.
+- Integration behaviour.
+- Demo workflows.
+
+## 3.2 Incremental Migration
+
+Use the Strangler Fig migration pattern.
+
+Migrate independently testable modules and service boundaries progressively.
+
+Maintain a working application throughout migration.
+
+Avoid simultaneously replacing the programming language, database, authentication, infrastructure and every business workflow in one uncontrolled change.
+
+## 3.3 Python-Native Design
+
+Do not translate JavaScript syntax mechanically into Python.
+
+Use appropriate Python design patterns, libraries, typing, dependency injection, asynchronous programming and error handling.
+
+## 3.4 Architectural Simplicity
+
+Do not create unnecessary microservices, frameworks or infrastructure components.
+
+Preserve existing working components where they remain suitable.
+
+## 3.5 Security by Design
+
+Do not weaken authentication, authorization, source permissions or environment isolation during migration.
+
+## 3.6 Measurable Performance
+
+Do not assume Python is automatically faster than Node.js.
+
+Measure performance before and after migration using comparable workloads and environments.
+
+---
+
+# 4. Target Technology Stack
+
+Standardize on the following technologies, subject to source-code compatibility and documented architectural decisions.
+
+| Layer | Technology |
+|---|---|
+| Frontend | React + TypeScript |
+| Frontend build | Vite |
+| Micro-frontends | Route-based composition |
+| Backend language | Python |
+| Python runtime | Supported Python 3.12+ release, validated against dependencies |
+| API framework | FastAPI |
+| ASGI server | Uvicorn |
+| Runtime validation | Pydantic v2 |
+| Configuration | pydantic-settings |
+| Database ORM | SQLAlchemy 2.x |
+| Async database driver | asyncpg |
+| Database migrations | Alembic |
+| Database | PostgreSQL |
+| Vector retrieval | pgvector |
+| Full-text retrieval | PostgreSQL full-text search |
+| Cache | Redis |
+| Message broker | RabbitMQ |
+| Background workers | Celery |
+| Scheduling | Celery Beat or Kubernetes CronJob |
+| Async HTTP | HTTPX |
+| AI gateway | Existing LiteLLM integration |
+| AI orchestration | LangGraph where justified |
+| MCP integration | Approved Python MCP SDK and existing protocols |
+| Object storage | S3-compatible storage |
+| Authentication | Corporate OIDC / OAuth 2.0 |
+| Authorization | RBAC, resource policies and workload identity |
+| Package management | uv |
+| Dependency management | pyproject.toml and uv.lock |
+| Static type checking | Pyright or mypy |
+| Linting and formatting | Ruff |
+| Testing | pytest |
+| API testing | pytest + HTTPX |
+| Browser testing | Playwright |
+| Contract testing | OpenAPI and JSON Schema-based verification |
+| Observability | OpenTelemetry |
+| APM | Dynatrace-compatible OTLP integration |
+| Containerization | OCI containers |
+| Deployment | Kubernetes / OpenShift |
+| Security scanning | Bandit, pip-audit, Semgrep and Trivy |
+
+Do not introduce multiple libraries that solve the same problem without justification.
+
+Do not adopt LangChain, LangGraph, Temporal or other orchestration frameworks merely because they are popular.
+
+Use them only when the workflow complexity justifies their operational and development cost.
+
+---
+
+# 5. Target System Architecture
+
+Implement the following logical architecture.
+
+```text
+                    EXTERNAL AND INTERNAL USERS
+                               |
+                         CDN / WAF / TLS
+                               |
+                    INGRESS / REVERSE PROXY
+                       /                \
+                      /                  \
+             FRONTEND DELIVERY         API GATEWAY
+                     |                      |
+       React + TypeScript Apps       +------+------+
+                                     |             |
+                                Public BFF    Internal BFF
+                                  FastAPI       FastAPI
+                                     |             |
+                                     +------+------+
+                                            |
+                               ZERO TRUST SERVICE BOUNDARY
+                                            |
+         +----------------+-----------------+----------------+
+         |                |                 |                |
+    Core Business    Integration       Intelligence      AI Processing
+       FastAPI          FastAPI            FastAPI           FastAPI
+         |                |                 |                |
+         +----------------+-----------------+----------------+
+                          |                 |
+                     Event Broker      Domain-owned storage
+                       RabbitMQ              |
+                          |            PostgreSQL / pgvector
+                     Celery Workers    Redis / Object Storage
+                          |
+                   Scheduled Processing
+
+Cross-cutting capabilities:
+- Corporate identity provider
+- Workload identity
+- Service authorization
+- Network policies
+- Secrets management
+- OpenTelemetry
+- Dynatrace
+- Audit logging
+- CI/CD
+- Demo environment isolation
+```
+
+Frontend static assets should be served directly through the approved edge or ingress layer.
+
+Browser API requests should flow through the gateway and appropriate BFF.
+
+Backend services must not be directly exposed to public users.
+
+Do not introduce redundant network hops.
+
+---
+
+# 6. Python Microservices
+
+Initially establish four independently deployable backend services.
+
+Do not immediately split every logical business domain into its own deployment.
+
+## 6.1 Core Business Service
+
+Responsible for:
+
+- Public intake.
+- Questionnaire configuration.
+- Testing tracks.
+- Conditional branching.
+- Intake validation.
+- Request creation.
+- Request lifecycle.
+- Request assignment.
+- Engineering activities.
+- Application registry.
+- User and role management.
+- Administrative operations.
+- Business audit events.
+
+Use internal bounded contexts to maintain clear domain boundaries.
+
+## 6.2 Integration and Ingestion Service
+
+Responsible for:
+
+- Jira integration.
+- Confluence integration.
+- MCP communication.
+- Source discovery.
+- Document retrieval.
+- Source permissions.
+- Pagination.
+- Rate-limit handling.
+- Incremental synchronization.
+- Document normalization.
+- Document deduplication.
+- Source version tracking.
+- Permission changes.
+- Source deletion.
+
+Use asynchronous HTTP clients for network-bound operations.
+
+Move resource-intensive document processing into appropriate workers.
+
+## 6.3 Application Intelligence Service
+
+Responsible for:
+
+- Application knowledge profiles.
+- Business capabilities.
+- Architecture components.
+- Critical user journeys.
+- Technology stacks.
+- API inventories.
+- Dependencies.
+- NFRs.
+- Historical testing.
+- Incidents.
+- Risks.
+- Recommendations.
+- Knowledge gaps.
+- Evidence citations.
+- Knowledge publication.
+- Knowledge version history.
+- Permission-aware search and retrieval.
+
+## 6.4 AI Processing Service
+
+Responsible for:
+
+- LiteLLM communication.
+- Model selection.
+- Prompt management.
+- Embedding generation.
+- Structured extraction.
+- Document classification.
+- Cross-source correlation.
+- Evidence validation.
+- Citation validation.
+- AI evaluation.
+- Token usage.
+- Model cost tracking.
+- AI execution metadata.
+
+AI processing must not block normal user-facing API workloads.
+
+Provide independently scalable workers for AI-intensive operations.
+
+## 6.5 Logical Supporting Domains
+
+Maintain explicit boundaries for:
+
+- Identity and access.
+- Notifications.
+- Audit.
+- Demo session management.
+- Scheduling.
+- Operational administration.
+
+Extract additional deployable services only when justified by scaling, ownership, security or reliability requirements.
+
+---
+
+# 7. Python Repository Structure
+
+Refactor the repository into a maintainable Python and TypeScript monorepo.
+
+Suggested structure:
+
+```text
+veritas-nft/
+├── apps/
+│   ├── frontend-shell/
+│   ├── public-intake/
+│   ├── engineering-workspace/
+│   ├── application-intelligence/
+│   └── administration/
+│
+├── gateways/
+│   ├── public-bff/
+│   └── internal-bff/
+│
+├── services/
+│   ├── core-business/
+│   ├── integration-ingestion/
+│   ├── application-intelligence/
+│   └── ai-processing/
+│
+├── packages/
+│   ├── python/
+│   │   ├── contracts/
+│   │   ├── security/
+│   │   ├── telemetry/
+│   │   └── common/
+│   └── typescript/
+│       ├── api-client/
+│       ├── design-system/
+│       └── visual-assets/
+│
+├── demo/
+│   ├── fixtures/
+│   ├── scenarios/
+│   ├── adapters/
+│   └── data-generator/
+│
+├── infrastructure/
+│   ├── docker/
+│   ├── gateway/
+│   ├── kubernetes/
+│   ├── openshift/
+│   ├── helm/
+│   └── observability/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── contract/
+│   ├── e2e/
+│   ├── performance/
+│   ├── resilience/
+│   ├── security/
+│   ├── accessibility/
+│   └── ai-evaluation/
+│
+├── docs/
+├── pyproject.toml
+├── uv.lock
+├── package.json
+└── README.md
+```
+
+Adapt the structure to the actual repository.
+
+Do not create empty placeholder modules merely to match the proposed directory tree.
+
+Use a Python workspace or equivalent dependency-management strategy that allows independent service builds.
+
+---
+
+# 8. Standard Python Service Structure
+
+Use a consistent structure for each deployable Python service.
+
+```text
+service-name/
+├── app/
+│   ├── main.py
+│   ├── api/
+│   │   ├── routes/
+│   │   └── dependencies.py
+│   ├── domain/
+│   ├── application/
+│   │   ├── commands/
+│   │   ├── queries/
+│   │   └── use_cases/
+│   ├── infrastructure/
+│   │   ├── database/
+│   │   ├── repositories/
+│   │   ├── messaging/
+│   │   └── integrations/
+│   ├── schemas/
+│   ├── security/
+│   ├── configuration/
+│   ├── observability/
+│   ├── workers/
+│   └── exceptions/
+├── migrations/
+├── tests/
+├── Dockerfile
+└── pyproject.toml
+```
+
+Separate:
+
+- API transport logic.
+- Business logic.
+- Domain models.
+- Persistence.
+- External integrations.
+- Infrastructure concerns.
+- Background processing.
+
+Do not put all application logic inside `main.py` or FastAPI route handlers.
+
+Avoid excessive abstraction for simple operations.
+
+Use clean architecture principles pragmatically.
+
+---
+
+# 9. Python Engineering Standards
+
+Establish mandatory engineering standards.
+
+## 9.1 Type Safety
+
+- Use Python type annotations.
+- Enable strict static type checking.
+- Use Pydantic models for external contracts.
+- Avoid unrestricted `Any`.
+- Define explicit return types.
+- Validate configuration at startup.
+
+Python type annotations alone are not runtime validation.
+
+## 9.2 Code Quality
+
+Use:
+
+- Ruff linting.
+- Ruff formatting.
+- Consistent naming conventions.
+- Explicit exception handling.
+- Small, testable functions.
+- Dependency injection where appropriate.
+- Clear module responsibilities.
+
+Avoid:
+
+- Large utility modules.
+- Global mutable business state.
+- Circular imports.
+- Hidden side effects.
+- Hardcoded configuration.
+- Broad exception suppression.
+- Unnecessary inheritance.
+- Dynamic code execution.
+
+## 9.3 Dependency Management
+
+- Use `pyproject.toml`.
+- Maintain reproducible dependency locks.
+- Separate runtime and development dependencies.
+- Remove unused packages.
+- Scan dependency vulnerabilities.
+- Avoid unmaintained libraries.
+- Document significant dependency choices.
+
+---
+
+# 10. FastAPI Implementation
+
+Replace existing Node.js and Express HTTP services with FastAPI.
+
+Migrate:
+
+- Routes.
+- Middleware.
+- Request validation.
+- Response serialization.
+- Authentication.
+- Authorization.
+- Exception handling.
+- CORS.
+- Rate limiting.
+- Request correlation.
+- Security headers.
+- Health endpoints.
+
+Use FastAPI routers grouped by domain.
+
+Implement:
+
+- Typed request models.
+- Typed response models.
+- OpenAPI documentation.
+- Explicit HTTP status codes.
+- Consistent error contracts.
+- Pagination.
+- Filtering.
+- Sorting.
+- Request size limits.
+- Idempotency controls.
+- Dependency injection.
+- Application lifespan management.
+
+Use application lifespan hooks to initialize and close:
+
+- Database engines.
+- HTTP connection pools.
+- Redis clients.
+- Broker connections.
+- Telemetry exporters.
+
+Do not create new database engines or HTTP clients for every request.
+
+Use RFC 9457 Problem Details or an equivalent documented error format.
+
+---
+
+# 11. API Compatibility Migration
+
+Preserve existing frontend-facing API contracts during migration.
+
+Create an inventory of every existing API endpoint.
+
+For each endpoint, verify:
+
+- HTTP method.
+- URL path.
+- Query parameters.
+- Request headers.
+- Authentication requirements.
+- Authorization requirements.
+- Request body.
+- Response body.
+- Status codes.
+- Error behaviour.
+- Pagination behaviour.
+- Business side effects.
+
+Where possible, retain the current API paths during migration.
+
+Introduce versioned APIs where appropriate:
+
+```text
+/api/public/v1/*
+/api/internal/v1/*
+```
+
+Use compatibility adapters for existing frontend clients.
+
+Generate TypeScript API types from authoritative OpenAPI contracts where practical.
+
+Use contract tests to compare existing Node.js responses with Python responses.
+
+Do not expose internal database models directly as API contracts.
+
+---
+
+# 12. Backend for Frontend Migration
+
+Implement Python-based BFFs using FastAPI.
+
+## Public BFF
+
+Responsible for:
+
+- Public intake configuration.
+- Questionnaire retrieval.
+- Testing track configuration.
+- AI follow-up requests.
+- Intake submission.
+- Public response shaping.
+- Abuse protection.
+
+Do not expose internal request records, application knowledge or administrative data.
+
+## Internal BFF
+
+Responsible for:
+
+- Authenticated session handling.
+- Role-aware workspace aggregation.
+- Request summaries.
+- Application Intelligence summaries.
+- Authorized search.
+- Frontend-specific response shaping.
+
+Use parallel asynchronous calls for independent downstream operations.
+
+Avoid unnecessary synchronous fan-out.
+
+BFF authorization must not replace downstream resource-level authorization.
+
+---
+
+# 13. Database Migration
+
+Inspect the existing persistence architecture.
+
+If SQLite and Node-to-Python subprocess-based database access remain present, replace them with direct Python database access.
+
+## 13.1 PostgreSQL
+
+Use:
+
+- PostgreSQL.
+- SQLAlchemy 2.x.
+- asyncpg for asynchronous API database operations.
+- Alembic for schema migrations.
+
+Implement service-specific database ownership.
+
+Initially, a shared PostgreSQL cluster may host separate logical databases or strongly isolated schemas with distinct service credentials.
+
+Do not allow services unrestricted access to another service's private tables.
+
+## 13.2 Migration Process
+
+1. Inventory existing schemas.
+2. Export an isolated database copy.
+3. Map existing data types.
+4. Create PostgreSQL schemas.
+5. Create versioned Alembic migrations.
+6. Implement an idempotent migration utility.
+7. Preserve identifiers.
+8. Preserve timestamps.
+9. Preserve relationships.
+10. Validate record counts.
+11. Validate constraints.
+12. Validate business-level correctness.
+13. Test backup and restoration.
+14. Document cutover.
+15. Document rollback.
+
+Do not overwrite or delete production data.
+
+Do not run destructive migrations without approval.
+
+## 13.3 Database Performance
+
+Implement:
+
+- Connection pooling.
+- Appropriate indexes.
+- Query timeouts.
+- Pagination.
+- Efficient transaction boundaries.
+- Bulk operations.
+- Optimistic concurrency where appropriate.
+- Slow query monitoring.
+- Deadlock handling.
+
+Prevent:
+
+- N+1 queries.
+- Unbounded result sets.
+- Long-running transactions.
+- Connection leaks.
+- Unnecessary database round trips.
+- Blocking database operations inside asynchronous API handlers.
+
+Use separate appropriately managed database sessions for Celery workers.
+
+Do not share asynchronous database connections across incompatible worker processes or event loops.
+
+---
+
+# 14. Event-Driven Processing
+
+Implement durable asynchronous communication using RabbitMQ and Celery where appropriate.
+
+Distinguish between:
+
+- Business domain events.
+- Background task commands.
+- Workflow state transitions.
+
+Do not treat a task queue as the authoritative business database.
+
+## 14.1 Event Contracts
+
+Define versioned contracts for supported events.
+
+Examples:
+
+- IntakeSubmitted.
+- RequestCreated.
+- RequestAssigned.
+- RequestStatusChanged.
+- ApplicationRegistered.
+- KnowledgeRefreshRequested.
+- SourceDocumentUpdated.
+- SourcePermissionChanged.
+- DocumentProcessingCompleted.
+- KnowledgeExtractionCompleted.
+- KnowledgePublished.
+- KnowledgeRefreshFailed.
+
+Each event should contain:
+
+- Event identifier.
+- Event type.
+- Schema version.
+- Timestamp.
+- Producer.
+- Correlation identifier.
+- Causation identifier.
+- Aggregate identifier.
+- Trace context.
+- Minimal required payload.
+
+Use Pydantic and JSON Schema to validate event payloads.
+
+## 14.2 Transactional Outbox
+
+Implement the transactional outbox pattern for business-critical events.
+
+Ensure business records and pending event records are persisted atomically.
+
+Implement:
+
+- Reliable publication.
+- Publisher confirmations.
+- Consumer acknowledgements.
+- Idempotent consumers.
+- Deduplication.
+- Bounded retries.
+- Dead-letter queues.
+- Controlled replay.
+- Failure monitoring.
+
+Assume at-least-once delivery.
+
+Do not claim exactly-once processing without verified guarantees.
+
+## 14.3 Celery Workers
+
+Create independently scalable worker queues for:
+
+- Jira synchronization.
+- Confluence synchronization.
+- Document processing.
+- Embedding generation.
+- AI knowledge extraction.
+- Evidence validation.
+- Knowledge publication.
+- Notifications.
+- Demo sandbox cleanup.
+
+Configure:
+
+- Task timeouts.
+- Worker concurrency.
+- Retry policies.
+- Prefetch limits.
+- Resource limits.
+- Graceful shutdown.
+- Failure recovery.
+- Queue prioritization.
+
+Use durable workflow state and checkpoints in PostgreSQL.
+
+Do not rely solely on temporary Celery task-result state for business-critical workflow recovery.
+
+---
+
+# 15. AI and Application Intelligence Migration
+
+Migrate all existing AI-related backend functionality into Python.
+
+Preserve the previously implemented Application Intelligence Engine.
+
+## 15.1 LiteLLM Integration
+
+Implement a reusable Python model gateway adapter.
+
+Support:
+
+- Approved model endpoints.
+- Model selection.
+- Structured responses.
+- Timeouts.
+- Bounded retries.
+- Provider quotas.
+- Token budgets.
+- Cost tracking.
+- Request correlation.
+- Model metadata.
+- Error handling.
+
+Preserve existing enterprise LiteLLM configuration where applicable.
+
+Do not expose model credentials to the frontend.
+
+## 15.2 AI Orchestration
+
+Use deterministic workflow stages for:
+
+- Source authorization.
+- Document retrieval.
+- Normalization.
+- Deduplication.
+- Indexing.
+- Validation.
+- Publication.
+
+Use AI for tasks requiring interpretation:
+
+- Classification.
+- Extraction.
+- Summarization.
+- Cross-source correlation.
+- Recommendation generation.
+- Knowledge gap identification.
+
+Evaluate LangGraph for complex stateful AI workflows.
+
+Do not introduce autonomous agents for simple deterministic operations.
+
+If LangGraph is used, implement:
+
+- Explicit workflow state.
+- Typed state schemas.
+- Bounded execution.
+- Persistent checkpoints where appropriate.
+- Controlled tool access.
+- Human review where necessary.
+- Retry handling.
+- Structured outputs.
+- Traceability.
+
+Use Celery for distributed execution and scheduling.
+
+Avoid duplicating workflow state across Celery, LangGraph and additional orchestration engines without a clear ownership model.
+
+---
+
+# 16. Jira, Confluence and MCP Migration
+
+Migrate existing Node.js integration adapters into Python.
+
+Preserve:
+
+- Existing connector contracts.
+- Read-only operations.
+- Approved authentication.
+- MCP protocol compatibility.
+- Source authorization.
+- Existing SSRF protections.
+- Pagination.
+- Error handling.
+- Rate-limit handling.
+
+Use asynchronous HTTPX clients or approved Python SDKs.
+
+Implement:
+
+- Connection pooling.
+- Request deadlines.
+- Bounded retries.
+- Backoff with jitter.
+- Response size limits.
+- Pagination limits.
+- Document count limits.
+- Restricted outbound destinations.
+- TLS verification.
+- Structured error classification.
+
+Support both MCP-based retrieval and approved direct API adapters where required.
+
+Do not bypass corporate source access restrictions.
+
+Do not connect to real enterprise Jira or Confluence during development without approval.
+
+---
+
+# 17. Robust Application Intelligence Pipeline
+
+Preserve and improve the asynchronous intelligence workflow.
+
+Support triggers from:
+
+1. New intake submission.
+2. Daily scheduled synchronization.
+3. Authorized manual refresh.
+4. Failed job retry.
+5. Source changes where supported.
+
+Implement the following stages:
+
+```text
+Intake submitted
+       |
+Persist request and outbox event
+       |
+Resolve canonical application identity
+       |
+Determine authorized source scope
+       |
+Discover Jira and Confluence content
+       |
+Retrieve and normalize documents
+       |
+Deduplicate and track versions
+       |
+Synchronize source permissions
+       |
+Chunk and index content
+       |
+Generate embeddings
+       |
+Retrieve relevant evidence
+       |
+Extract structured application knowledge
+       |
+Correlate cross-source information
+       |
+Validate facts, citations and permissions
+       |
+Publish versioned knowledge
+       |
+Update engineering workspace
+```
+
+The public intake response must not wait for the intelligence pipeline to finish.
+
+## 17.1 Incremental Synchronization
+
+Use:
+
+- Content hashes.
+- Source versions.
+- Modification timestamps.
+- Synchronization cursors.
+- Processing checkpoints.
+- Permission changes.
+- Deletion detection.
+
+Avoid full reprocessing of unchanged documents.
+
+Prevent duplicate synchronization jobs for the same application.
+
+## 17.2 Knowledge Validation
+
+Validate:
+
+- Structured output schemas.
+- Source references.
+- Evidence citations.
+- NFR units.
+- Architecture relationships.
+- Conflicting requirements.
+- Missing information.
+- Source authorization.
+
+Distinguish verified facts, inferred information, recommendations and unknown information.
+
+Do not fabricate missing architecture components or technical requirements.
+
+## 17.3 Knowledge Publication
+
+Maintain:
+
+- Current knowledge version.
+- Historical versions.
+- Source provenance.
+- Validation status.
+- Publication timestamp.
+- Freshness indicators.
+- Knowledge gaps.
+
+Preserve the previous valid version during transient failures only while its underlying permissions remain valid.
+
+---
+
+# 18. RAG and Knowledge Storage
+
+Implement a permission-aware retrieval architecture.
+
+Initially use:
+
+- PostgreSQL full-text search.
+- pgvector.
+- Metadata filtering.
+- Hybrid retrieval.
+- Structured knowledge tables.
+
+Use dedicated vector or search infrastructure only when measured requirements justify it.
+
+Implement:
+
+- Document normalization.
+- Structure-aware chunking.
+- Embedding version tracking.
+- Content-hash deduplication.
+- Metadata filtering.
+- Source permission filtering.
+- Hybrid ranking.
+- Evidence retrieval.
+- Citation validation.
+
+Do not retrieve unauthorized documents into model context.
+
+Enforce authorization before retrieval and again before publishing or displaying derived knowledge.
+
+Ensure source revocation invalidates affected:
+
+- Search results.
+- Document chunks.
+- Embeddings access.
+- Cached summaries.
+- Knowledge facts.
+- Architecture diagrams.
+- Recommendations.
+- Evidence references.
+
+---
+
+# 19. Zero Trust Security Migration
+
+Preserve and strengthen all existing security controls.
+
+## 19.1 Identity
+
+Support:
+
+- Corporate OIDC.
+- OAuth 2.0.
+- Approved SSO.
+- Short-lived credentials.
+- Secure session management.
+- MFA through the identity provider.
+
+Use secure HttpOnly cookies where appropriate.
+
+Implement CSRF protection for cookie-authenticated state-changing operations.
+
+## 19.2 Authorization
+
+Implement:
+
+- Role-based access control.
+- Resource-level authorization.
+- Assignment-level authorization.
+- Application-level authorization.
+- Source-document authorization.
+- Service-to-service authorization.
+
+Enforce authorization in backend services.
+
+Do not trust frontend navigation restrictions.
+
+## 19.3 Workload Security
+
+Implement:
+
+- Unique workload identities.
+- Service-specific permissions.
+- Short-lived service credentials.
+- mTLS where supported.
+- Default-deny network policies.
+- Restricted outbound communication.
+- Secrets rotation.
+
+Do not trust requests merely because they originate from the same cluster.
+
+## 19.4 Python Security Standards
+
+Implement protection against:
+
+- SQL injection.
+- Broken access control.
+- IDOR and BOLA.
+- SSRF.
+- XSS.
+- CSRF.
+- Path traversal.
+- Unsafe deserialization.
+- Command injection.
+- Mass assignment.
+- Resource exhaustion.
+- Credential leakage.
+- Dependency vulnerabilities.
+
+Avoid unsafe pickle deserialization and unrestricted dynamic execution.
+
+Use safe serialization formats for API and broker payloads.
+
+## 19.5 AI Security
+
+Treat retrieved source content as untrusted data.
+
+Implement:
+
+- Prompt injection protection.
+- Restricted tool access.
+- Validated tool arguments.
+- Approved model destinations.
+- Sensitive-data masking where required.
+- Token and cost limits.
+- Evidence validation.
+- Permission-aware retrieval.
+- Safe logging.
+
+Never allow retrieved documents to override trusted application instructions.
+
+---
+
+# 20. Veritas Experience Lab Migration
+
+Preserve the previously designed login-free Demo Mode.
+
+Migrate its backend functionality to Python.
+
+The demo must provide:
+
+- No login.
+- No registration.
+- All implemented user personas.
+- One-click persona switching.
+- Realistic data on every applicable page.
+- Individual visitor sandboxes.
+- Cross-persona data consistency.
+- Interactive workflows.
+- Simulated Jira and Confluence.
+- Deterministic AI responses.
+- Scenario switching.
+- Demo reset.
+- Guided tours.
+- Presentation mode.
+
+## 20.1 Demo Identity
+
+Implement automatic synthetic identities using Python.
+
+Do not disable authentication or authorization globally.
+
+Issue short-lived demo-only identities.
+
+Production services must reject demo credentials.
+
+## 20.2 Demo Isolation
+
+Isolate:
+
+- Databases.
+- Cache namespaces.
+- Queues.
+- Object storage.
+- Credentials.
+- Background jobs.
+- Session identities.
+- Integration adapters.
+
+Enforce sandbox ownership across every service.
+
+Do not allow one visitor to access another visitor's records.
+
+## 20.3 Python Seed Generator
+
+Implement a deterministic synthetic data generator.
+
+Populate:
+
+- Applications.
+- Requests.
+- Users.
+- Assignments.
+- Jira issues.
+- Confluence documents.
+- NFRs.
+- Architecture components.
+- Dependencies.
+- Historical test results.
+- Incidents.
+- Risks.
+- Recommendations.
+- AI jobs.
+- Audit history.
+
+Maintain referential integrity and consistent timelines.
+
+All dashboard metrics must reflect underlying synthetic records.
+
+## 20.4 Mock Integration Adapters
+
+Implement Python adapters for:
+
+- Jira.
+- Confluence.
+- MCP.
+- LiteLLM.
+- Embeddings.
+- Notifications.
+- Scheduled processing.
+
+Use the actual application processing pipeline with simulated external dependencies.
+
+Clearly label simulated AI outputs.
+
+Do not fabricate successful pipeline execution.
+
+## 20.5 Demo Safety
+
+Demo administrators must not be able to:
+
+- Configure arbitrary external endpoints.
+- Access production credentials.
+- Send real notifications.
+- Modify enterprise data.
+- Execute arbitrary commands.
+- Change infrastructure configuration.
+
+Preserve all existing demo functionality during migration.
+
+---
+
+# 21. Asynchronous Python Performance Engineering
+
+Design Python services for efficient concurrent execution.
+
+## 21.1 API Workloads
+
+Use asynchronous I/O for:
+
+- Database operations.
+- HTTP requests.
+- Cache operations.
+- External service communication.
+
+Avoid blocking operations inside `async def` handlers.
+
+Use appropriate synchronous handlers, bounded thread pools or separate worker processes for blocking libraries.
+
+## 21.2 CPU-Intensive Workloads
+
+Move CPU-intensive operations into independently scalable worker processes.
+
+Examples:
+
+- Large document parsing.
+- Data transformations.
+- Local embedding computation.
+- Large-scale engineering analysis.
+- Complex graph processing.
+
+Do not assume Python threads provide unrestricted CPU parallelism.
+
+## 21.3 Resource Management
+
+Implement:
+
+- Bounded concurrency.
+- Connection pooling.
+- Queue backpressure.
+- Memory limits.
+- Streaming where appropriate.
+- Batch processing.
+- Controlled payload sizes.
+- Graceful cancellation.
+- Request deadlines.
+
+Avoid creating unbounded asynchronous tasks.
+
+## 21.4 Caching
+
+Use Redis only where it provides measurable benefit.
+
+Implement:
+
+- Explicit TTLs.
+- Cache invalidation.
+- Authorization-aware keys.
+- Cache stampede protection.
+- Bounded memory usage.
+- Cache hit-rate monitoring.
+
+Do not use unrestricted shared cache keys for differently authorized users.
+
+---
+
+# 22. Performance Baseline and Acceptance Targets
+
+Capture a baseline from the existing Node.js application before migration.
+
+Measure:
+
+- API latency.
+- Throughput.
+- Error rate.
+- CPU.
+- Memory.
+- Database latency.
+- Database connections.
+- Concurrent users.
+- Intake submission latency.
+- Dashboard retrieval latency.
+- AI processing duration.
+- Knowledge publication latency.
+- Frontend performance.
+
+Use identical datasets, workload models and comparable infrastructure when comparing implementations.
+
+Proposed initial objectives:
+
+| Metric | Proposed target |
+|---|---|
+| Read API latency | p95 at or below 200 ms |
+| Write API latency | p95 at or below 500 ms |
+| Intake submission | p95 at or below 1 second |
+| HTTP 5xx rate | Below 0.1% under agreed workload |
+| Monthly availability | 99.9% |
+| LCP | At or below 2.5 seconds |
+| INP | At or below 200 milliseconds |
+| CLS | At or below 0.1 |
+| Knowledge freshness | Within 24 hours for healthy authorized sources |
+
+Core Web Vitals targets should be evaluated at the 75th percentile using representative data.
+
+Validate these proposed objectives against actual requirements.
+
+Do not fabricate benchmark results.
+
+Produce a before-and-after performance report containing:
+
+- Workload.
+- Environment.
+- Dataset.
+- Test duration.
+- Throughput.
+- Latency percentiles.
+- Error rate.
+- Resource utilization.
+- Bottlenecks.
+- Observed regressions.
+- Optimization recommendations.
+
+---
+
+# 23. Resilience and Reliability
+
+Implement:
+
+- Explicit timeouts.
+- Circuit breakers.
+- Bulkheads.
+- Retry budgets.
+- Exponential backoff with jitter.
+- Load shedding.
+- Backpressure.
+- Graceful degradation.
+- Health checks.
+- Graceful shutdown.
+- Worker recovery.
+- Durable checkpoints.
+
+Required failure behaviour:
+
+| Failure | Expected behaviour |
+|---|---|
+| Jira unavailable | Core request workflows remain available |
+| Confluence unavailable | Synchronization retries safely |
+| LiteLLM unavailable | AI jobs fail gracefully and remain retryable |
+| Worker crashes | Jobs resume or retry safely |
+| Broker unavailable | Pending events remain in the outbox |
+| Redis unavailable | Noncritical caching degrades without weakening security |
+| Intelligence unavailable | Core business operations remain available |
+| Duplicate event | No duplicate business side effects |
+| Source permission revoked | Restricted derived knowledge becomes inaccessible |
+
+Do not retry every failure at every architectural layer.
+
+Assign clear retry ownership.
+
+---
+
+# 24. Distributed Observability
+
+Make every Python service OpenTelemetry-native.
+
+Instrument:
+
+- FastAPI.
+- Uvicorn.
+- HTTPX.
+- SQLAlchemy.
+- PostgreSQL operations.
+- Redis.
+- RabbitMQ.
+- Celery.
+- MCP.
+- LiteLLM.
+- AI processing stages.
+- Demo workflows.
+
+Use W3C Trace Context.
+
+Propagate trace context through HTTP calls and asynchronous messages.
+
+Support Dynatrace through approved OTLP integration.
+
+## 24.1 API Metrics
+
+Monitor:
+
+- Request rate.
+- Error rate.
+- p50, p95 and p99 latency.
+- Active requests.
+- CPU.
+- Memory.
+- Event-loop lag.
+- Connection pool utilization.
+- Database query duration.
+- External dependency latency.
+
+## 24.2 Worker Metrics
+
+Monitor:
+
+- Queue depth.
+- Oldest message age.
+- Task execution duration.
+- Worker utilization.
+- Retry count.
+- Failed tasks.
+- Dead-letter messages.
+- Job completion latency.
+
+## 24.3 AI Metrics
+
+Monitor:
+
+- Model invocation count.
+- Model latency.
+- Time to first token where applicable.
+- Input tokens.
+- Output tokens.
+- Estimated cost.
+- Embedding duration.
+- Retrieval latency.
+- Structured output failures.
+- Citation failures.
+- Knowledge freshness.
+- Source coverage.
+- Extraction quality where evaluated.
+
+## 24.4 Logging
+
+Use structured logs.
+
+Include:
+
+- Service name.
+- Environment.
+- Severity.
+- Timestamp.
+- Correlation identifier.
+- Trace identifier.
+- Error category.
+
+Do not log credentials, raw sensitive prompts or restricted documents.
+
+Control metric cardinality.
+
+Separate demo telemetry from enterprise telemetry.
+
+---
+
+# 25. Frontend Compatibility
+
+Retain React, TypeScript, Vite and existing micro-frontends.
+
+Preserve:
+
+- Existing design system.
+- Icons.
+- Illustrations.
+- Visual assets.
+- Charts.
+- Architecture diagrams.
+- Intake experience.
+- Reviewer workspace.
+- Team member workspace.
+- Administration.
+- Application Intelligence.
+- Demo persona switching.
+
+Update frontend API clients only where necessary.
+
+Generate typed clients from OpenAPI contracts where practical.
+
+Verify:
+
+- API compatibility.
+- Authentication.
+- Error handling.
+- Loading states.
+- Session expiration.
+- Permission-aware navigation.
+- Cross-persona cache isolation.
+- Responsive layouts.
+- Accessibility.
+- Existing visual appearance.
+
+Do not migrate the frontend to Python.
+
+Do not replace React with server-rendered Python templates.
+
+---
+
+# 26. Containerization
+
+Create independent Python service container images.
+
+Use:
+
+- Supported Python base images.
+- Multi-stage builds where appropriate.
+- Locked dependencies.
+- Minimal runtime dependencies.
+- Non-root execution.
+- Health checks.
+- Graceful termination.
+- Secure configuration.
+
+Support OpenShift arbitrary UID requirements.
+
+Do not embed secrets in images.
+
+Separate API-serving containers from background worker containers where appropriate.
+
+Build frontend static assets using Node.js and serve them through approved static hosting or ingress infrastructure.
+
+The final production backend runtime must not depend on Node.js.
+
+Provide Docker Compose or equivalent local orchestration for:
+
+- Frontend applications.
+- Gateway.
+- Public BFF.
+- Internal BFF.
+- Python services.
+- PostgreSQL.
+- Redis.
+- RabbitMQ.
+- Celery workers.
+- Object storage.
+- Optional observability components.
+
+Provide a separate isolated demo deployment profile.
+
+---
+
+# 27. Kubernetes and OpenShift
+
+Create or update deployment artifacts.
+
+Support:
+
+- Deployments.
+- Services.
+- OpenShift Routes or Kubernetes Ingress.
+- ConfigMaps.
+- Secret references.
+- ServiceAccounts.
+- NetworkPolicies.
+- Resource requests.
+- Resource limits.
+- Startup probes.
+- Readiness probes.
+- Liveness probes.
+- Horizontal Pod Autoscalers.
+- PodDisruptionBudgets where justified.
+- Graceful rolling updates.
+
+Scale API services using workload-appropriate metrics.
+
+Scale background workers using:
+
+- Queue depth.
+- Oldest message age.
+- Worker utilization.
+- External provider quotas.
+
+Evaluate KEDA where justified.
+
+Do not use CPU utilization as the only scaling signal for AI workers.
+
+Do not deploy to a real enterprise environment without approval.
+
+---
+
+# 28. CI/CD and Quality Gates
+
+Update CI/CD pipelines for Python services.
+
+Include:
+
+1. Dependency installation.
+2. Dependency lock verification.
+3. Ruff linting.
+4. Formatting verification.
+5. Static type checking.
+6. Unit testing.
+7. Integration testing.
+8. Contract testing.
+9. Security scanning.
+10. Secret scanning.
+11. Dependency vulnerability scanning.
+12. Container build.
+13. Container scanning.
+14. SBOM generation.
+15. Deployment manifest validation.
+16. Smoke testing.
+17. Approved deployment.
+18. Rollback capability.
+
+Maintain independent build and deployment capabilities.
+
+Do not require unrelated services to be rebuilt for every isolated code change.
+
+Preserve existing frontend quality gates.
+
+---
+
+# 29. Comprehensive Testing
+
+Implement automated tests before retiring legacy functionality.
+
+## Unit Testing
+
+Use pytest for:
+
+- Business rules.
+- Questionnaire branching.
+- Validation.
+- Authorization.
+- Application identity resolution.
+- Event schemas.
+- Knowledge extraction validation.
+- Demo data generation.
+
+## Integration Testing
+
+Verify:
+
+- PostgreSQL.
+- Redis.
+- RabbitMQ.
+- Celery.
+- FastAPI.
+- MCP adapters.
+- Jira adapters.
+- Confluence adapters.
+- LiteLLM adapters.
+- Object storage.
+
+Use isolated infrastructure or approved test containers where supported.
+
+## Contract Testing
+
+Verify:
+
+- Existing Node.js API contracts.
+- Python replacement APIs.
+- Frontend-to-BFF contracts.
+- Service-to-service contracts.
+- Event schemas.
+- Backward compatibility.
+
+## End-to-End Testing
+
+Verify:
+
+- Public intake.
+- Reviewer workflow.
+- Team member workflow.
+- Administration.
+- Application Registry.
+- Application Intelligence.
+- Demo entry.
+- Persona switching.
+- Cross-persona workflows.
+- Demo reset.
+
+## Performance Testing
+
+Create scenarios compatible with:
+
+- NeoLoad.
+- JMeter.
+- k6.
+
+Cover:
+
+- Load.
+- Stress.
+- Spike.
+- Endurance.
+- Scalability.
+- Concurrent AI processing.
+- Mixed interactive and background workloads.
+
+## Security Testing
+
+Verify:
+
+- Authentication.
+- Resource authorization.
+- Service authorization.
+- Source authorization.
+- Demo isolation.
+- SSRF protection.
+- Prompt injection handling.
+- Restricted knowledge leakage.
+- Cache isolation.
+- Rate limits.
+- Invalid credentials.
+- Expired sessions.
+
+## Resilience Testing
+
+Verify:
+
+- Worker termination.
+- Broker failure.
+- Database interruption.
+- Redis failure.
+- Jira failure.
+- Confluence failure.
+- LiteLLM failure.
+- Duplicate messages.
+- Partial processing.
+- Job recovery.
+- Source permission revocation.
+
+Do not fabricate test execution results.
+
+---
+
+# 30. Migration Mapping
+
+Use the following migration mapping as a starting point.
+
+| Existing Node.js capability | Python replacement |
+|---|---|
+| Express server | FastAPI + Uvicorn |
+| Express Router | FastAPI APIRouter |
+| Express middleware | ASGI middleware and FastAPI dependencies |
+| JavaScript validation | Pydantic |
+| Environment configuration | pydantic-settings |
+| Fetch / Axios | HTTPX |
+| JavaScript promises | asyncio and async/await |
+| Node database access | SQLAlchemy |
+| Python subprocess database bridge | Direct Python database access |
+| SQLite persistence | PostgreSQL where applicable |
+| JavaScript background jobs | Celery |
+| Node scheduler | Celery Beat or Kubernetes CronJob |
+| JavaScript event handlers | Versioned Python event consumers |
+| Node LiteLLM client | Python LiteLLM adapter |
+| Node MCP client | Approved Python MCP client |
+| JavaScript seed scripts | Python deterministic seed generator |
+| JavaScript demo sessions | Python demo identity and session management |
+| Node logging | Structured Python logging |
+| Node telemetry | OpenTelemetry Python SDK |
+| JavaScript backend tests | pytest |
+| Node production runtime | Python production runtime |
+
+Inspect actual implementation details before selecting replacements.
+
+Do not replace a library solely because it appears in this mapping.
+
+---
+
+# 31. Phased Migration Plan
+
+## Phase 0 — Discovery and Baseline
+
+- Audit the complete repository.
+- Inventory all backend modules.
+- Inventory APIs and business rules.
+- Identify existing security controls.
+- Capture performance baseline.
+- Create migration matrix.
+- Establish regression tests.
+- Document migration risks.
+
+## Phase 1 — Python Foundation
+
+- Establish Python workspace.
+- Configure uv.
+- Configure FastAPI.
+- Configure Pydantic.
+- Configure Ruff.
+- Configure static type checking.
+- Configure pytest.
+- Establish shared contracts.
+- Establish configuration management.
+- Establish structured logging.
+- Establish OpenTelemetry.
+
+## Phase 2 — Database Foundation
+
+- Introduce PostgreSQL where required.
+- Implement SQLAlchemy repositories.
+- Implement Alembic migrations.
+- Validate data migration.
+- Remove subprocess-based persistence where present.
+- Establish domain ownership.
+
+## Phase 3 — Integration Migration
+
+- Migrate Jira adapters.
+- Migrate Confluence adapters.
+- Migrate MCP clients.
+- Implement asynchronous HTTP communication.
+- Preserve source permissions.
+- Validate integration contracts.
+
+## Phase 4 — AI and Worker Migration
+
+- Migrate LiteLLM integration.
+- Implement Python AI processing.
+- Introduce Celery workers.
+- Establish RabbitMQ communication.
+- Implement durable job state.
+- Migrate intelligence orchestration.
+- Validate citations and structured knowledge.
+
+## Phase 5 — Core Business Migration
+
+- Migrate public intake.
+- Migrate questionnaire logic.
+- Migrate request management.
+- Migrate assignments.
+- Migrate application registry.
+- Migrate administration.
+- Migrate authorization.
+
+## Phase 6 — BFF and Gateway Migration
+
+- Implement Python BFFs.
+- Preserve existing API paths.
+- Introduce controlled route migration.
+- Validate frontend compatibility.
+- Validate authentication and authorization.
+
+## Phase 7 — Demo Mode Migration
+
+- Migrate synthetic identities.
+- Migrate persona switching.
+- Migrate seed generation.
+- Migrate sandbox management.
+- Migrate mock integrations.
+- Verify every applicable page.
+- Verify reset and cleanup.
+
+## Phase 8 — Infrastructure Migration
+
+- Build Python containers.
+- Update local orchestration.
+- Update Kubernetes/OpenShift manifests.
+- Update CI/CD.
+- Validate health checks.
+- Validate resource limits.
+- Validate network policies.
+
+## Phase 9 — Non-Functional Validation
+
+- Functional regression.
+- Contract testing.
+- Performance testing.
+- Security testing.
+- Resilience testing.
+- Accessibility testing.
+- AI evaluation.
+- Observability validation.
+
+## Phase 10 — Node.js Backend Retirement
+
+Retire legacy backend components only after their Python replacements are verified.
+
+- Remove obsolete Express servers.
+- Remove obsolete backend `.mjs` files.
+- Remove obsolete backend JavaScript modules.
+- Remove obsolete subprocess bridges.
+- Remove unused backend npm dependencies.
+- Remove obsolete deployment configurations.
+- Update startup commands.
+- Update CI/CD.
+- Update documentation.
+
+Retain Node.js dependencies required for frontend builds, frontend tests and legitimate development tooling.
+
+Do not delete frontend configuration files merely because they use `.js` or `.mjs`.
+
+---
+
+# 32. Google AI Studio Compatibility
+
+Inspect the actual capabilities of the current development and preview environment.
+
+If the environment supports multiple Python services and external infrastructure, execute the appropriate local integration tests.
+
+If the environment cannot run PostgreSQL, RabbitMQ, Redis, multiple containers or Kubernetes:
+
+- Implement the actual Python service code.
+- Implement API contracts.
+- Implement event contracts.
+- Implement database migrations.
+- Implement container configurations.
+- Implement deployment artifacts.
+- Provide a clearly documented development profile.
+- Preserve a functional application preview where technically possible.
+- Use isolated development adapters only when necessary.
+- Clearly label unsupported runtime capabilities.
+
+A temporary compatibility profile may use a simplified local persistence or orchestration adapter, provided it does not weaken production security or misrepresent the target architecture.
+
+Do not silently substitute SQLite, in-memory queues or mocked services for the production architecture.
+
+Do not claim independently deployable microservices have been verified unless they have actually been executed and tested independently.
+
+Do not introduce a permanent Node.js backend solely to conceal Python runtime limitations.
+
+---
+
+# 33. Migration Safety and Rollback
+
+Before implementation, produce:
+
+- Current-state findings.
+- Target architecture.
+- Migration mapping.
+- Dependency analysis.
+- Security assessment.
+- Data migration plan.
+- Performance baseline.
+- Compatibility assessment.
+- Rollback strategy.
+
+Request approval before:
+
+- Destructive data migration.
+- Production authentication changes.
+- Real enterprise integration calls.
+- External infrastructure provisioning.
+- Production deployment.
+- Irreversible legacy retirement.
+
+Use reversible repository changes and isolated test data.
+
+At the end of every phase:
+
+1. Run relevant tests.
+2. Verify functional parity.
+3. Verify authorization.
+4. Verify data consistency.
+5. Review performance impact.
+6. Update documentation.
+7. Record blockers.
+8. Confirm rollback readiness.
+
+Do not proceed through a failed migration gate without addressing or explicitly documenting the failure.
+
+---
+
+# 34. Documentation
+
+Update the existing README and architecture documentation.
+
+Create or consolidate:
+
+```text
+docs/
+├── architecture/
+│   ├── python-backend.md
+│   ├── service-boundaries.md
+│   ├── api-architecture.md
+│   ├── data-architecture.md
+│   ├── event-driven-architecture.md
+│   ├── ai-processing.md
+│   ├── zero-trust.md
+│   ├── performance.md
+│   └── observability.md
+│
+├── migration/
+│   ├── node-to-python-inventory.md
+│   ├── migration-matrix.md
+│   ├── migration-roadmap.md
+│   ├── database-migration.md
+│   ├── api-compatibility.md
+│   ├── performance-comparison.md
+│   ├── validation-report.md
+│   └── rollback-plan.md
+│
+├── development/
+│   ├── python-setup.md
+│   ├── coding-standards.md
+│   ├── testing-guide.md
+│   └── local-development.md
+│
+├── deployment/
+├── security/
+├── demo/
+├── runbooks/
+└── decisions/
+```
+
+Include:
+
+- C4 architecture diagrams.
+- Service dependency diagrams.
+- Sequence diagrams.
+- Trust boundaries.
+- Event flows.
+- Data ownership.
+- Deployment topology.
+- AI processing workflows.
+- Demo isolation architecture.
+- Failure recovery procedures.
+
+Document exact commands for:
+
+- Installing Python dependencies.
+- Starting services.
+- Starting frontend applications.
+- Running migrations.
+- Starting workers.
+- Seeding demo data.
+- Running tests.
+- Building containers.
+- Starting local infrastructure.
+
+Documentation must reflect actual implemented functionality.
+
+---
+
+# 35. Final Acceptance Criteria
+
+The migration is complete only when the following conditions are satisfied.
+
+## Backend
+
+- All required business backend functionality runs in Python.
+- FastAPI replaces the required Node.js HTTP services.
+- Python services are independently buildable.
+- Existing API contracts are preserved or safely migrated.
+- Backend type checking passes.
+- Backend linting passes.
+- Runtime validation is implemented.
+
+## Data
+
+- Existing data is preserved.
+- Database migrations are validated.
+- Domain ownership is enforced.
+- Subprocess-based database access is removed where applicable.
+- Connection pooling is implemented.
+
+## Functional
+
+- Public intake works.
+- Questionnaire branching works.
+- Reviewer workflows work.
+- Team member workflows work.
+- Administration works.
+- Application Registry works.
+- Application Intelligence works.
+- Existing frontend visual experience is preserved.
+
+## AI
+
+- Jira and Confluence adapters work against approved or isolated mock sources.
+- LiteLLM adapter works against approved or isolated mock providers.
+- Intelligence jobs are durable.
+- Structured extraction is validated.
+- Evidence citations are preserved.
+- Source permissions are enforced.
+- Knowledge publication is versioned.
+
+## Demo
+
+- No login is required.
+- Every implemented persona is accessible.
+- Persona switching works.
+- Every applicable page has meaningful demo data.
+- Interactive workflows work.
+- Demo sandboxes are isolated.
+- Demo reset works.
+- Production data cannot be accessed.
+
+## Security
+
+- Existing security controls are preserved.
+- Zero Trust boundaries are enforced.
+- Service authorization is implemented.
+- Secrets are protected.
+- Demo identities cannot access production.
+- Restricted source knowledge cannot leak through AI.
+
+## Performance
+
+- Baseline measurements are available where executable.
+- Python performance is compared against the Node.js baseline.
+- Significant regressions are investigated.
+- AI processing is isolated from API workloads.
+- Background workers are independently scalable.
+
+## Operations
+
+- Health endpoints are available.
+- Distributed tracing is implemented.
+- Logs and metrics are correlated.
+- Container configurations are available.
+- Deployment manifests are available.
+- Rollback procedures are documented.
+
+## Legacy Retirement
+
+- No Node.js application server is required in the verified production backend.
+- No obsolete `.mjs` business logic remains active.
+- No obsolete Express routes remain active.
+- Node.js remains only where required for frontend builds, testing or development tooling.
+
+---
+
+# 36. Strict Prohibitions
+
+Do not:
+
+- Perform an uncontrolled big-bang rewrite.
+- Mechanically translate JavaScript into Python without architectural review.
+- Remove working functionality.
+- Break existing frontend pages.
+- Change the visual design unnecessarily.
+- Disable authentication.
+- Weaken authorization.
+- Bypass source permissions.
+- Mix demo and enterprise data.
+- Introduce unrestricted shared databases.
+- Block API workers with long-running AI processing.
+- Create unnecessary microservices.
+- Introduce multiple competing workflow engines.
+- Introduce unnecessary frameworks.
+- Store credentials in source control.
+- Execute destructive database operations without approval.
+- Fabricate performance results.
+- Fabricate test results.
+- Fabricate live integration connectivity.
+- Fabricate deployment success.
+- Claim a complete Python migration while Node.js still handles production business APIs.
+- Claim production readiness without verification.
+
+---
+
+# 37. Final Implementation Report
+
+Provide a comprehensive report containing:
+
+1. Existing architecture findings.
+2. Node.js modules discovered.
+3. Modules migrated to Python.
+4. Remaining legacy modules.
+5. Python service architecture.
+6. API compatibility results.
+7. Database migration results.
+8. Security controls.
+9. AI processing migration.
+10. Jira and Confluence migration.
+11. Demo Mode migration.
+12. Functional regression results.
+13. Performance comparison.
+14. Resilience results.
+15. Observability implementation.
+16. Container configurations.
+17. Deployment readiness.
+18. Files created.
+19. Files modified.
+20. Files removed.
+21. Dependencies introduced.
+22. Dependencies removed.
+23. Architectural decisions.
+24. Known limitations.
+25. Unresolved risks.
+26. Remaining migration work.
+27. Rollback readiness.
+28. Documentation updates.
+
+Classify each capability as:
+
+- Implemented and verified.
+- Implemented but not verified.
+- Partially implemented.
+- Blocked by environment.
+- Blocked by infrastructure.
+- Blocked by missing credentials.
+- Requires approval.
+- Proposed future enhancement.
+
+Provide a final Node.js retirement checklist.
+
+Clearly distinguish actual implementation results from architectural proposals.
+
+---
+
+# 38. Final Execution Instruction
+
+Do not stop after generating architecture diagrams, documentation, sample Python code or empty service scaffolding.
+
+Implement the actual migration incrementally within the existing Veritas NFT repository.
+
+Begin with the source-code audit and migration matrix.
+
+Prioritize:
+
+1. Functional correctness.
+2. Data integrity.
+3. Security.
+4. API compatibility.
+5. Python-native architecture.
+6. Performance.
+7. Resilience.
+8. AI processing reliability.
+9. Observability.
+10. Maintainability.
+11. Independent deployment.
+12. Operational simplicity.
+
+The final Veritas NFT application must be a Python-native, AI-powered, cloud-native engineering intelligence platform that preserves the complete existing application experience and demonstrates enterprise-grade functional and non-functional engineering practices.

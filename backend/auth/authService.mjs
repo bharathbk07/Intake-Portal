@@ -88,7 +88,7 @@ export function extractBearerToken(req) {
   const header = req.get('authorization') || '';
   if (!header.toLowerCase().startsWith('bearer ')) return null;
   const token = header.slice(7).trim();
-  if (!token || token.length < 16 || token.length > 256) return null;
+  if (!token || token.length < 16 || token.length > 512) return null;
   return token;
 }
 

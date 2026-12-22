@@ -1,0 +1,2113 @@
+# Veritas NFT — Application Intelligence Engine Implementation
+
+## 1. Role and Objective
+
+Act as a Principal AI Architect, Senior Full-Stack Engineer, Data Engineer, LLM Engineer, Security Architect, DevOps Engineer and Non-Functional Testing Architect.
+
+Your objective is to transform the existing Veritas NFT application into an enterprise-grade, AI-powered Application Intelligence and Knowledge Discovery Platform.
+
+The platform must automatically discover, retrieve, process, correlate, validate, store and present application-specific knowledge from Jira and Confluence.
+
+The solution must provide engineering teams with a comprehensive understanding of an application before they begin non-functional testing and engineering activities.
+
+Do not implement this as a simple chatbot, a single LLM prompt, a temporary MCP search, or a basic RAG demonstration.
+
+Build a reliable, modular, persistent and observable application intelligence pipeline.
+
+---
+
+## 2. Understand and Audit the Existing Application
+
+Before implementing anything, recursively inspect the complete repository, existing documentation and database implementation.
+
+Review:
+
+- Existing frontend and backend architecture.
+- Current MCP implementation.
+- Current LiteLLM implementation.
+- Jira and Confluence connection settings.
+- Knowledge base retrieval endpoints.
+- Existing knowledge base UI components.
+- Authentication and authorization mechanisms.
+- Public intake submission workflow.
+- Request lifecycle and assignment workflow.
+- Database schemas and persistence mechanisms.
+- Environment configuration.
+- Existing error handling, logging and security controls.
+
+Pay particular attention to the current equivalents of:
+
+- `backend/mcpKnowledgeService.mjs`
+- `backend/litellmService.mjs`
+- `backend/db_service.py`
+- `server/routes/knowledgeBase.mjs`
+- `server/routes/integrations/`
+- `server/routes/publicIntake.mjs`
+- `server/db/pythonBridge.mjs`
+- `src/components/requests/RequestKnowledgeBasePanel.tsx`
+- `src/components/admin/`
+- `src/utils/api.ts`
+- `src/types/portal.ts`
+- `README.md`
+- `docs/`
+
+Identify the actual current implementation paths if the repository has been reorganized.
+
+Create an initial gap assessment covering:
+
+- Data retrieval completeness.
+- Retrieval relevance.
+- Application identification.
+- Source authorization.
+- Data processing.
+- Persistent knowledge storage.
+- Incremental synchronization.
+- Background job execution.
+- AI orchestration.
+- Structured information extraction.
+- Citation accuracy.
+- Cross-source correlation.
+- Knowledge freshness.
+- Error recovery.
+- Scalability.
+- Observability.
+- User experience.
+- AI evaluation.
+- Security.
+
+For every weakness, provide source-code evidence, impact, severity and proposed remediation.
+
+Do not assume that a feature exists merely because it is described in previous conversations or documentation.
+
+---
+
+## 3. Target Architecture
+
+Implement the following logical architecture.
+
+```mermaid
+flowchart TD
+    A[Public NFT Intake Submission] --> D[Durable Job Queue]
+    B[Daily Scheduler] --> D
+    C[Authorized Manual Refresh] --> D
+
+    D --> E[Application Identity Resolver]
+    E --> F[Source Scope and Authorization Resolver]
+
+    F --> G[Jira Collector]
+    F --> H[Confluence Collector]
+
+    G --> I[Raw Document Store]
+    H --> I
+
+    I --> J[Normalization and Deduplication]
+    J --> K[Document Classification]
+    K --> L[Chunking and Metadata Extraction]
+
+    L --> M[Keyword Index]
+    L --> N[Semantic Vector Index]
+
+    M --> O[Hybrid Retrieval and Reranking]
+    N --> O
+
+    O --> P[Structured AI Extraction]
+    P --> Q[Cross Source Correlation]
+    Q --> R[Evidence and Schema Validation]
+
+    R --> S[Application Knowledge Store]
+    R --> T[Knowledge Gaps and Conflicts]
+
+    S --> U[Versioned Application Profile]
+    T --> U
+
+    U --> V[Request Specific NFT Analysis]
+    U --> W[Application Intelligence API]
+
+    V --> W
+    W --> X[Veritas Intelligence Portal]
+
+    Y[Observability and Audit] -.-> D
+    Y -.-> G
+    Y -.-> H
+    Y -.-> P
+    Y -.-> R
+```
+
+The architecture must separate:
+
+1. Source connectivity.
+2. Data ingestion.
+3. Raw data storage.
+4. Data processing.
+5. Search and retrieval.
+6. AI reasoning.
+7. Evidence validation.
+8. Knowledge persistence.
+9. Request-specific intelligence.
+10. Presentation.
+11. Security and authorization.
+12. Operational monitoring.
+
+Use deterministic code wherever possible.
+
+Do not delegate authorization, scheduling, pagination, deduplication, database writes or job state management to an LLM.
+
+---
+
+## 4. Architectural Principles
+
+Follow these principles throughout the implementation:
+
+- Application-centric knowledge rather than ticket-centric duplication.
+- Asynchronous background execution.
+- Persistent and restart-safe processing.
+- Incremental synchronization.
+- Idempotent operations.
+- Evidence-backed AI outputs.
+- Explicit source provenance.
+- Source-level authorization enforcement.
+- Least privilege.
+- Modular and replaceable components.
+- Configurable AI models.
+- Graceful degradation.
+- Bounded resource consumption.
+- Independent source failure handling.
+- Versioned knowledge.
+- Human review where necessary.
+- No fabricated information.
+- No silent failures.
+- No destructive database changes.
+
+The portal must remain functional even when Jira, Confluence or LiteLLM is unavailable.
+
+---
+
+## 5. Application Registry and Identity Resolution
+
+Introduce a canonical Application Registry.
+
+Every application should have a unique internal identifier.
+
+Support:
+
+- Application name.
+- Application ID or enterprise APM ID.
+- Application aliases.
+- Business domain.
+- Application description.
+- Business criticality.
+- Application owner.
+- Engineering team.
+- Jira project mappings.
+- Confluence space mappings.
+- Approved document links.
+- Repository references, if available.
+- Environment information.
+- Technology stack.
+- Application lifecycle status.
+
+Implement hybrid application identification using:
+
+1. Exact application ID matching.
+2. Exact application name matching.
+3. Known aliases.
+4. Configured Jira project mappings.
+5. Configured Confluence space mappings.
+6. Controlled fuzzy matching.
+7. AI-assisted candidate ranking when necessary.
+8. Reviewer confirmation for ambiguous matches.
+
+AI-generated matches must not automatically grant access to additional source scopes.
+
+An application may have multiple Jira projects and Confluence spaces.
+
+A Jira project or Confluence space may contain information about multiple applications.
+
+Do not assume a one-to-one relationship.
+
+When multiple NFT requests reference the same application, reuse its existing knowledge base instead of duplicating all source data.
+
+Maintain request-specific analysis separately.
+
+---
+
+## 6. Pipeline Execution Triggers
+
+Implement three primary execution mechanisms.
+
+### A. Intake-Triggered Execution
+
+When a public NFT intake request is successfully submitted:
+
+1. Validate and persist the intake request.
+2. Return the existing submission receipt immediately.
+3. Create a durable application discovery job.
+4. Resolve the application identity.
+5. Verify the approved source scope.
+6. Retrieve existing application knowledge if available.
+7. Perform initial or incremental synchronization.
+8. Generate application intelligence.
+9. Generate request-specific NFT recommendations.
+10. Publish the results to authorized internal users.
+
+The public intake submission must never wait for the intelligence pipeline to complete.
+
+Use a transactional outbox or equivalent durable mechanism to prevent successfully submitted requests from losing their associated background jobs.
+
+Anonymous submissions must not directly control source credentials, arbitrary URLs, unrestricted queries, job priority or privileged execution parameters.
+
+Apply quotas, deduplication and abuse controls to prevent anonymous submissions from triggering unlimited external API calls or LLM expenditure.
+
+Unresolved or unapproved application mappings must enter a reviewer-confirmation state before external retrieval.
+
+### B. Daily Scheduled Synchronization
+
+Implement a configurable daily synchronization process.
+
+Default proposed schedule: 02:00 AM in the configured application timezone.
+
+The schedule must be configurable through administration settings.
+
+The daily process should:
+
+- Identify active applications.
+- Check synchronization checkpoints.
+- Retrieve changed source records.
+- Detect deleted or inaccessible records.
+- Revalidate permissions.
+- Process only new or modified content.
+- Update affected knowledge facts.
+- Regenerate impacted application profiles.
+- Generate a change summary.
+- Update freshness indicators.
+
+Do not perform a complete full ingestion every day unless explicitly requested or required for reconciliation.
+
+### C. Manual Execution
+
+Allow authorized internal users to:
+
+- Refresh application knowledge.
+- Retry failed jobs.
+- Request a full resynchronization.
+- Reprocess existing documents.
+- Regenerate application profiles.
+- Refresh request-specific intelligence.
+
+Apply role checks, rate limits, concurrency controls and audit logging.
+
+---
+
+## 7. Durable Pipeline Orchestration
+
+Implement a persistent background job system.
+
+Do not rely exclusively on browser timers, in-memory queues, setInterval or frontend execution.
+
+Jobs must survive application restarts.
+
+Support the following job states:
+
+- Queued
+- Awaiting application confirmation
+- Awaiting authorization
+- Running
+- Collecting
+- Processing
+- Indexing
+- Extracting
+- Validating
+- Publishing
+- Completed
+- Partially completed
+- Failed
+- Retrying
+- Cancelled
+
+Each job must maintain:
+
+- Job ID.
+- Application ID.
+- Associated request IDs.
+- Trigger type.
+- Current stage.
+- Created time.
+- Start time.
+- Completion time.
+- Attempt count.
+- Maximum retry count.
+- Progress information.
+- Error classification.
+- Checkpoint.
+- Worker ownership.
+- Lease expiration.
+- Heartbeat.
+- Correlation ID.
+
+Implement:
+
+- Exponential backoff with jitter.
+- Retryable and non-retryable error classification.
+- Stage-level checkpoints.
+- Worker recovery.
+- Job deduplication.
+- Per-application concurrency locks.
+- Job timeout.
+- Cancellation.
+- Dead-letter or failed-job handling.
+- Backpressure.
+- Configurable concurrency.
+- Global and per-source request budgets.
+- Safe restart recovery.
+
+Prevent duplicate application ingestion when multiple NFT requests arrive simultaneously.
+
+Publish new knowledge atomically only after validation.
+
+Retain the previous valid knowledge version when a refresh fails, subject to current authorization and retention rules.
+
+---
+
+## 8. Jira and Confluence Connector Architecture
+
+Refactor the existing MCP integration into a reusable source connector abstraction.
+
+Each connector should support capabilities equivalent to:
+
+```typescript
+interface KnowledgeSourceConnector {
+  discoverCapabilities(): Promise<SourceCapabilities>;
+  validateConnection(): Promise<ConnectionStatus>;
+  discoverSources(scope: ApprovedScope): Promise<SourceReference[]>;
+  fetchDocument(reference: SourceReference): Promise<SourceDocument>;
+  fetchChanges(checkpoint: SyncCheckpoint): Promise<ChangeBatch>;
+  fetchPermissions(reference: SourceReference): Promise<SourcePermissions>;
+  normalizeDocument(document: SourceDocument): Promise<NormalizedDocument>;
+}
+```
+
+Adapt this interface to the actual repository language and architecture.
+
+Reuse existing MCP connections where appropriate.
+
+Support direct read-only REST adapters as an optional alternative when MCP does not provide sufficient capabilities for reliable bulk synchronization.
+
+Do not assume MCP automatically provides complete ingestion, pagination, deletion detection, version history or source permission information.
+
+Implement capability detection and clearly report unsupported operations.
+
+### Jira Collector
+
+Retrieve authorized and application-relevant:
+
+- Projects.
+- Epics.
+- Stories.
+- Tasks.
+- Bugs.
+- Subtasks.
+- Requirements.
+- Acceptance criteria.
+- Issue descriptions.
+- Comments.
+- Issue relationships.
+- Labels.
+- Components.
+- Fix versions.
+- Release information.
+- Historical defects.
+- Performance issues.
+- Production incidents.
+- Change requests.
+- Technical debt.
+- Relevant attachments, subject to policy.
+
+Use bounded, deterministic JQL queries derived from approved application mappings.
+
+Handle pagination, rate limits, incremental updates and stable checkpointing.
+
+Do not perform unrestricted organization-wide Jira searches.
+
+### Confluence Collector
+
+Retrieve authorized and application-relevant:
+
+- Spaces.
+- Pages.
+- Page hierarchy.
+- Architecture documents.
+- High-level designs.
+- Low-level designs.
+- Business requirements.
+- Functional specifications.
+- Non-functional requirements.
+- API specifications.
+- Integration documents.
+- Infrastructure documentation.
+- Deployment guides.
+- Test strategies.
+- Historical test reports.
+- RCA documents.
+- Incident documentation.
+- Operational runbooks.
+- Release notes.
+- Relevant attachments, subject to policy.
+
+Preserve page hierarchy, headings, tables, links, code blocks and document versions.
+
+Use bounded, deterministic CQL or equivalent approved source queries.
+
+Implement source-specific pagination and synchronization logic.
+
+### Connector Reliability
+
+Both connectors must support:
+
+- Connection timeouts.
+- Request timeouts.
+- Pagination.
+- Rate limit handling.
+- Retry-After handling.
+- Exponential backoff.
+- Circuit breaking.
+- Maximum response size.
+- Maximum records per job.
+- Maximum attachment size.
+- Partial failure handling.
+- Connection health monitoring.
+- Secure credential handling.
+- Structured error reporting.
+
+Never allow the LLM to execute arbitrary MCP tools or construct unrestricted source requests.
+
+---
+
+## 9. Source Authorization and Security
+
+The existing source-level authorization blocker is a critical architectural dependency.
+
+Do not bypass or weaken the current fail-closed behavior.
+
+Design for an approved hybrid authorization model:
+
+- An explicitly approved, read-only ingestion service identity.
+- Restricted Jira project and Confluence space scopes.
+- Source document permission metadata.
+- Portal user identity mapping.
+- User-level access enforcement at retrieval and presentation time.
+- Periodic permission reconciliation.
+
+If an approved ingestion identity or source authorization mechanism is unavailable, the pipeline must remain in an authorization-required state.
+
+Never assume that an administrator's connector credential authorizes every portal user to view all retrieved information.
+
+Enforce permissions for:
+
+- Raw documents.
+- Document versions.
+- Document chunks.
+- Search results.
+- Embeddings and retrieval results.
+- Knowledge facts.
+- Generated summaries.
+- Application profiles.
+- Recommendations.
+- Citations.
+- Exports.
+- Cached responses.
+
+Derived knowledge must not reveal information from documents that the current user is not authorized to access.
+
+Use permission-scoped knowledge views or equivalent safe synthesis.
+
+If source permissions change or become unverifiable, invalidate or quarantine affected content.
+
+Public submitters must never receive internal Jira or Confluence content through intake responses or AI follow-up questions.
+
+Preserve existing internal role-based and assignment-based access restrictions.
+
+---
+
+## 10. Raw Document Storage
+
+Persist source content before AI processing.
+
+Do not discard the original retrieved evidence after generating a summary.
+
+Each source document should maintain:
+
+- Internal document ID.
+- Application ID or application associations.
+- Source system.
+- Source instance identifier.
+- External document ID.
+- Jira issue key or Confluence page ID.
+- Source URL.
+- Title.
+- Raw content.
+- Normalized content.
+- Content type.
+- Source version.
+- Content hash.
+- Created timestamp.
+- Source modification timestamp.
+- Retrieval timestamp.
+- Last successful synchronization timestamp.
+- Source permissions.
+- Document status.
+- Parent document.
+- Related documents.
+- Processing status.
+
+Implement content-hash-based deduplication.
+
+Maintain document version history according to configurable retention policies.
+
+Detect changed, deleted and inaccessible source documents.
+
+A failed synchronization must not be interpreted as proof that a document has been deleted.
+
+Do not log raw sensitive document content.
+
+---
+
+## 11. Data Processing Engine
+
+Build a deterministic document processing pipeline.
+
+### Normalization
+
+Support:
+
+- HTML to structured text.
+- Markdown normalization.
+- Jira structured document formats.
+- Confluence structured content formats.
+- Table extraction.
+- Heading extraction.
+- List preservation.
+- Code block preservation.
+- Link extraction.
+- Unicode normalization.
+- Boilerplate removal.
+
+Preserve the relationship between extracted text and its original document location.
+
+### Classification
+
+Classify documents into categories such as:
+
+- Business overview.
+- Architecture.
+- Functional requirements.
+- Non-functional requirements.
+- API documentation.
+- Integration documentation.
+- Infrastructure.
+- Deployment.
+- Performance testing.
+- Security testing.
+- Resilience testing.
+- Accessibility testing.
+- Observability.
+- Historical incidents.
+- Defects.
+- Release information.
+- Operational procedures.
+- Technical debt.
+- Unknown.
+
+Allow multiple classifications per document.
+
+### Chunking
+
+Implement structure-aware chunking.
+
+Avoid splitting documents exclusively by arbitrary character counts.
+
+Preserve:
+
+- Heading hierarchy.
+- Paragraph boundaries.
+- Table context.
+- Code blocks.
+- Source document ID.
+- Source version.
+- Section references.
+- Character or token offsets.
+- Application associations.
+- Permission metadata.
+
+Use configurable token budgets and overlap.
+
+### Processing Quality
+
+Detect:
+
+- Empty documents.
+- Unsupported formats.
+- Duplicate content.
+- Outdated content.
+- Incomplete extraction.
+- Oversized content.
+- Malformed documents.
+- Untrusted embedded instructions.
+- Sensitive information requiring policy-based handling.
+
+Attachments must be processed only through approved parsers with size limits and safe handling.
+
+Do not execute embedded code, macros or document instructions.
+
+---
+
+## 12. Search, Indexing and Retrieval
+
+Implement a hybrid knowledge retrieval architecture.
+
+Support:
+
+1. Exact identifier search.
+2. Keyword search.
+3. Full-text search.
+4. Metadata filtering.
+5. Semantic vector search.
+6. Source filtering.
+7. Application filtering.
+8. Document classification filtering.
+9. Date and version filtering.
+10. Permission filtering.
+11. Relevance reranking.
+
+Retrieve only the information necessary for the current extraction or user request.
+
+Do not send the entire application knowledge base to the LLM.
+
+Apply permission and application-scope filters before retrieval results reach the LLM.
+
+Use reciprocal rank fusion or an equivalent documented hybrid ranking approach.
+
+Preserve source diversity so that a single document does not dominate all results.
+
+Support configurable embedding models.
+
+Track:
+
+- Embedding model.
+- Embedding dimensions.
+- Model version.
+- Chunk version.
+- Indexing timestamp.
+- Embedding status.
+
+When content or embedding configuration changes, reindex affected chunks.
+
+Do not generate fake embeddings if an embedding provider is unavailable.
+
+Provide a functional keyword-search fallback.
+
+---
+
+## 13. AI Intelligence Orchestration
+
+Reuse the existing LiteLLM integration as the centralized model gateway.
+
+Create a dedicated AI intelligence orchestration layer.
+
+Use a bounded, deterministic workflow with specialized AI processing stages rather than an unrestricted autonomous agent.
+
+Suggested logical agents or processing nodes:
+
+### Application Discovery Agent
+
+Identify the application and rank candidate source documents within approved scopes.
+
+### Business Understanding Agent
+
+Extract:
+
+- Business purpose.
+- Business capabilities.
+- User journeys.
+- Business-critical transactions.
+- Functional modules.
+- Stakeholders.
+
+### Architecture Intelligence Agent
+
+Extract:
+
+- Technology stack.
+- Services.
+- Components.
+- APIs.
+- Databases.
+- Message queues.
+- Caches.
+- Infrastructure.
+- Upstream dependencies.
+- Downstream dependencies.
+- Authentication mechanisms.
+- Deployment architecture.
+- Data flows.
+
+### NFR Intelligence Agent
+
+Extract documented:
+
+- Response time requirements.
+- Throughput targets.
+- TPS and RPS targets.
+- Concurrent user targets.
+- Transaction volumes.
+- Availability targets.
+- Scalability requirements.
+- Resource constraints.
+- RTO.
+- RPO.
+- Error rate thresholds.
+- Security requirements.
+- Accessibility requirements.
+- Resilience requirements.
+- Monitoring requirements.
+
+Preserve units, measurement conditions, environments and source context.
+
+Do not convert historical measurements into current requirements.
+
+### Historical Testing Agent
+
+Extract:
+
+- Previous test executions.
+- Test types.
+- Workload models.
+- Test environments.
+- Response times.
+- Throughput.
+- Error rates.
+- Resource utilization.
+- Bottlenecks.
+- Test findings.
+- Remediation actions.
+- Regression history.
+
+### Incident and Risk Agent
+
+Extract:
+
+- Historical incidents.
+- Production defects.
+- Root causes.
+- Recurring problems.
+- Dependency failures.
+- Capacity issues.
+- Reliability concerns.
+- Security concerns.
+- Unresolved technical debt.
+
+Distinguish documented incidents from AI-inferred risks.
+
+### Release Intelligence Agent
+
+Extract:
+
+- Upcoming changes.
+- Recent releases.
+- Modified services.
+- Changed APIs.
+- Infrastructure changes.
+- Database changes.
+- Dependency changes.
+- Potential regression areas.
+
+### Cross-Source Correlation Agent
+
+Correlate:
+
+- Jira issues with Confluence documents.
+- Requirements with historical test results.
+- Incidents with affected components.
+- Release changes with potential testing impacts.
+- Architecture dependencies with historical failures.
+- Missing NFRs with intake answers.
+
+### Knowledge Validation Agent
+
+Validate structured outputs, source references, factual support, contradictions and completeness.
+
+### NFT Recommendation Agent
+
+Generate request-specific non-functional testing recommendations based on validated application knowledge and the submitted intake.
+
+All processing stages must have explicit input and output schemas.
+
+Use configurable model selection per stage.
+
+Limit execution steps, retries, tokens, concurrency and expenditure.
+
+Do not allow agents to access arbitrary tools, credentials or unapproved data sources.
+
+---
+
+## 14. Structured AI Output
+
+Do not store only free-text summaries.
+
+Generate structured, schema-validated application knowledge.
+
+An application profile should contain logical sections equivalent to:
+
+```json
+{
+  "applicationId": "internal-application-id",
+  "profileVersion": 1,
+  "businessOverview": {},
+  "businessCapabilities": [],
+  "criticalTransactions": [],
+  "technologyStack": [],
+  "architectureComponents": [],
+  "dependencies": [],
+  "apis": [],
+  "dataFlows": [],
+  "infrastructure": [],
+  "deploymentEnvironments": [],
+  "functionalRequirements": [],
+  "nonFunctionalRequirements": [],
+  "historicalTestResults": [],
+  "historicalIncidents": [],
+  "knownDefects": [],
+  "technicalDebt": [],
+  "releaseChanges": [],
+  "identifiedRisks": [],
+  "knowledgeGaps": [],
+  "conflictingInformation": [],
+  "testingRecommendations": [],
+  "sourceCoverage": {},
+  "freshness": {},
+  "provenance": {}
+}
+```
+
+Define proper schemas for every nested entity.
+
+Every factual claim should include:
+
+- Fact ID.
+- Fact category.
+- Extracted value.
+- Source document ID.
+- Source version.
+- Supporting evidence location.
+- Source URL.
+- Evidence status.
+- Extraction timestamp.
+- Model identifier.
+- Validation status.
+- Review status.
+
+Use evidence statuses such as:
+
+- Directly supported.
+- Corroborated by multiple sources.
+- Inferred.
+- Conflicting.
+- Outdated.
+- Missing.
+- Requires human review.
+
+Do not present model-generated confidence percentages as factual certainty.
+
+Use measurable evidence coverage and validation status instead.
+
+When information cannot be found, explicitly return Unknown or Not documented.
+
+---
+
+## 15. Citation and Knowledge Validation
+
+Implement robust evidence validation.
+
+Checking whether a cited Jira issue key exists is not sufficient.
+
+Validate:
+
+- Whether the cited document was actually retrieved.
+- Whether the cited version exists.
+- Whether the supporting passage exists.
+- Whether the passage supports the extracted claim.
+- Whether the source belongs to the correct application.
+- Whether the user is authorized to access the evidence.
+- Whether the information is current.
+- Whether conflicting evidence exists.
+
+Use deterministic validation wherever possible and bounded AI-assisted entailment checks where appropriate.
+
+Unsupported claims must be rejected, quarantined or clearly marked as requiring review.
+
+Do not silently replace missing evidence with invented information.
+
+Maintain a distinction between:
+
+- Source facts.
+- AI interpretations.
+- AI recommendations.
+- Human-confirmed facts.
+
+When Jira and Confluence disagree, preserve both versions with their supporting evidence.
+
+Do not automatically select one as correct without a documented precedence rule or reviewer confirmation.
+
+---
+
+## 16. Persistent Knowledge Data Model
+
+Design and implement a modular knowledge persistence layer.
+
+Introduce entities equivalent to:
+
+```text
+applications
+application_aliases
+application_sources
+application_request_links
+
+source_connections
+source_documents
+source_document_versions
+source_document_permissions
+source_document_relationships
+
+document_chunks
+document_embeddings
+document_classifications
+
+knowledge_facts
+knowledge_citations
+knowledge_relationships
+knowledge_conflicts
+knowledge_gaps
+
+application_profiles
+application_profile_versions
+request_intelligence
+knowledge_reviews
+
+sync_jobs
+sync_job_attempts
+sync_stage_checkpoints
+source_sync_checkpoints
+job_events
+transactional_outbox
+
+ai_executions
+ai_evaluation_results
+pipeline_metrics
+audit_events
+```
+
+Adapt table names and schemas to the existing implementation.
+
+Define:
+
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Versioning.
+- Transaction boundaries.
+- Retention policies.
+- Soft deletion where appropriate.
+- Permission invalidation.
+- Referential integrity.
+
+Preserve all existing application data.
+
+Implement additive, versioned and reversible migrations.
+
+Do not destructively replace the existing SQLite database.
+
+For the current development environment, implement a functional persistent storage and job-processing solution using available dependencies.
+
+Design production-ready storage adapters for PostgreSQL and pgvector.
+
+Do not claim PostgreSQL, Redis, vector indexing or external workers are operational unless they are actually configured and tested.
+
+---
+
+## 17. Incremental Synchronization and Knowledge Versioning
+
+Implement incremental synchronization independently for each application and source.
+
+Track:
+
+- Last successful synchronization.
+- Source modification watermark.
+- Pagination cursor.
+- Document versions.
+- Content hashes.
+- Permission versions.
+- Last reconciliation time.
+
+Use safe overlapping synchronization windows and deduplication to avoid missing updates.
+
+When a document changes:
+
+1. Retrieve the updated version.
+2. Compare content hashes.
+3. Store the new version.
+4. Reprocess affected chunks.
+5. Update search indexes.
+6. Invalidate dependent facts.
+7. Re-extract affected information.
+8. Revalidate citations.
+9. Regenerate impacted profile sections.
+10. Publish a new knowledge version.
+
+Do not reprocess all documents when only one document changes.
+
+When source content is deleted or access is revoked, remove or quarantine dependent facts and generated knowledge.
+
+Perform periodic full reconciliation to detect changes that incremental queries cannot capture.
+
+Generate a daily change summary containing:
+
+- New documents.
+- Updated documents.
+- Removed documents.
+- Newly discovered facts.
+- Changed requirements.
+- New incidents.
+- New risks.
+- Resolved knowledge gaps.
+- New conflicts.
+
+---
+
+## 18. Application Intelligence Portal
+
+Replace or extend the existing request knowledge base experience.
+
+Do not present the collected knowledge as one large AI-generated paragraph.
+
+Create a dedicated Application Intelligence module.
+
+### Application Registry Page
+
+Display:
+
+- Application name.
+- Application ID.
+- Business domain.
+- Criticality.
+- Number of associated NFT requests.
+- Jira source count.
+- Confluence source count.
+- Knowledge coverage.
+- Last successful synchronization.
+- Current synchronization status.
+- Identified risks.
+- Knowledge gaps.
+
+Provide search, filtering and sorting.
+
+Enforce authorization before displaying application names, counts or metadata.
+
+### Application Intelligence Detail Page
+
+Create the following tabs:
+
+1. Executive Overview.
+2. Business Understanding.
+3. Architecture.
+4. Technology Stack.
+5. APIs and Integrations.
+6. Infrastructure and Environments.
+7. Non-Functional Requirements.
+8. Historical Testing.
+9. Incidents and Defects.
+10. Releases and Changes.
+11. Risks and Recommendations.
+12. Knowledge Gaps.
+13. Source Documents.
+14. Synchronization History.
+15. Knowledge Version History.
+
+### Executive Overview
+
+Display:
+
+- Application purpose.
+- Business criticality.
+- Key capabilities.
+- Critical transactions.
+- Technology stack.
+- Major dependencies.
+- Important NFRs.
+- Historical risks.
+- Current testing readiness.
+- Last successful refresh.
+- Evidence coverage.
+- Outstanding knowledge gaps.
+
+### Architecture View
+
+Provide an interactive architecture visualization derived from validated facts.
+
+Display:
+
+- Services.
+- Components.
+- Databases.
+- Queues.
+- Caches.
+- External systems.
+- Upstream and downstream dependencies.
+- Communication protocols.
+- Data flow direction.
+
+Every component and relationship should expose its supporting evidence.
+
+Clearly distinguish inferred relationships from documented relationships.
+
+### NFR View
+
+Provide structured tables showing:
+
+- Requirement category.
+- Metric.
+- Target value.
+- Unit.
+- Measurement condition.
+- Environment.
+- Source.
+- Last updated.
+- Validation status.
+
+Highlight missing, conflicting or outdated NFRs.
+
+### Historical Testing View
+
+Display previous testing results with their dates, environments, workload conditions and source evidence.
+
+Do not compare unrelated tests without explaining differences in workload or environment.
+
+### Source Explorer
+
+Provide:
+
+- Jira and Confluence source filters.
+- Document search.
+- Classification filters.
+- Document metadata.
+- Last updated date.
+- Relevant extracted passages.
+- Source links.
+- Document version history.
+- Permission-aware access.
+
+### Synchronization History
+
+Display:
+
+- Job status.
+- Trigger.
+- Start and completion time.
+- Duration.
+- Records discovered.
+- Records retrieved.
+- Records changed.
+- Records processed.
+- Failed records.
+- AI execution metrics.
+- Retry count.
+- Error details.
+- Current processing stage.
+
+Use clear empty, loading, partial, stale, authorization-required and failed states.
+
+Do not display fabricated source counts, sample facts or simulated progress as real application knowledge.
+
+---
+
+## 19. Request-Specific Intelligence
+
+Inside each NFT request, introduce an Application Intelligence tab.
+
+The tab should reuse the shared application knowledge base while generating analysis specific to:
+
+- Submitted testing track.
+- Intake answers.
+- Application changes.
+- Requested testing scope.
+- Target environment.
+- Release context.
+- Available historical evidence.
+
+Provide:
+
+- Relevant application summary.
+- Impacted components.
+- Critical business flows.
+- Relevant APIs.
+- Existing NFRs.
+- Missing requirements.
+- Historical issues.
+- Potential regression risks.
+- Recommended testing scope.
+- Suggested workload models.
+- Suggested test scenarios.
+- Recommended monitoring metrics.
+- Reviewer clarification questions.
+
+Distinguish existing requirements from AI-proposed targets.
+
+Recommendations must not automatically become approved test requirements.
+
+Allow reviewers and team members to review, accept, reject or annotate recommendations within their existing permissions.
+
+Maintain reviewer decisions separately from AI-generated content.
+
+---
+
+## 20. Non-Functional Testing Intelligence
+
+Generate specialized recommendations for each supported testing discipline.
+
+### Performance Testing
+
+Identify:
+
+- Critical transactions.
+- Workload distribution.
+- Peak transaction volumes.
+- TPS and RPS targets.
+- Concurrent users.
+- Response time requirements.
+- Test data requirements.
+- Load, stress, spike and endurance scenarios.
+
+### Performance Engineering
+
+Identify:
+
+- Historical bottlenecks.
+- Database performance concerns.
+- Resource saturation.
+- Connection pool limitations.
+- Thread pool limitations.
+- Cache opportunities.
+- Slow dependencies.
+- Potential scalability risks.
+
+### Resilience Testing
+
+Identify:
+
+- Critical dependencies.
+- Single points of failure.
+- Timeout behavior.
+- Retry behavior.
+- Circuit breaker requirements.
+- Failover scenarios.
+- Recovery requirements.
+- Fault injection candidates.
+
+### Security Testing
+
+Identify:
+
+- Authentication flows.
+- Authorization boundaries.
+- Sensitive data paths.
+- External interfaces.
+- Historical vulnerabilities.
+- Relevant security testing requirements.
+
+### Accessibility Testing
+
+Identify:
+
+- Critical UI journeys.
+- Accessibility requirements.
+- Historical accessibility defects.
+- Relevant accessibility testing scope.
+
+### Observability
+
+Identify:
+
+- Critical services.
+- Business transactions.
+- Monitoring requirements.
+- Logging requirements.
+- Distributed tracing requirements.
+- Relevant SLOs.
+- Alerting gaps.
+- Recommended dashboard metrics.
+
+Every recommendation must identify its rationale and supporting evidence, or explicitly state that it is a general engineering recommendation.
+
+---
+
+## 21. Administration and Pipeline Control Center
+
+Extend the existing admin dashboard.
+
+Create an Application Intelligence administration section.
+
+Support:
+
+- Application registry management.
+- Application alias management.
+- Jira project mappings.
+- Confluence space mappings.
+- Approved source scope management.
+- Connection health.
+- Synchronization schedules.
+- Timezone configuration.
+- Pipeline enable/disable controls.
+- Job concurrency configuration.
+- Retry configuration.
+- Source request budgets.
+- Maximum document sizes.
+- Maximum records per synchronization.
+- Attachment policies.
+- Data retention.
+- Chunking configuration.
+- Embedding configuration.
+- Model selection per processing stage.
+- Token budgets.
+- AI cost limits.
+- Knowledge freshness thresholds.
+- Failed job management.
+- Knowledge reprocessing.
+- Audit history.
+
+Provide an operational dashboard showing:
+
+- Active jobs.
+- Queued jobs.
+- Failed jobs.
+- Successful jobs.
+- Average processing duration.
+- Source availability.
+- Documents processed.
+- AI token consumption.
+- Estimated AI cost where pricing is configured.
+- Knowledge freshness.
+- Authorization failures.
+
+Do not expose secret values in frontend responses.
+
+---
+
+## 22. API Architecture
+
+Implement protected API endpoints following existing project conventions.
+
+Suggested logical endpoints:
+
+```text
+GET    /api/applications
+GET    /api/applications/:id
+GET    /api/applications/:id/intelligence
+GET    /api/applications/:id/architecture
+GET    /api/applications/:id/nfrs
+GET    /api/applications/:id/risks
+GET    /api/applications/:id/sources
+GET    /api/applications/:id/versions
+GET    /api/applications/:id/sync-history
+
+POST   /api/applications/:id/refresh
+POST   /api/applications/:id/reprocess
+
+GET    /api/requests/:id/intelligence
+
+GET    /api/knowledge/search
+
+GET    /api/admin/intelligence/jobs
+GET    /api/admin/intelligence/jobs/:id
+POST   /api/admin/intelligence/jobs/:id/retry
+POST   /api/admin/intelligence/jobs/:id/cancel
+
+GET    /api/admin/intelligence/settings
+PATCH  /api/admin/intelligence/settings
+```
+
+Adapt routes to the current architecture.
+
+For every endpoint implement:
+
+- Authentication.
+- Role authorization.
+- Assignment and application access enforcement.
+- Source permission enforcement.
+- Request validation.
+- Pagination.
+- Response size limits.
+- Rate limiting.
+- Structured errors.
+- Audit logging.
+
+Avoid exposing sensitive data through metadata, search counts, job logs or error responses.
+
+Do not introduce public knowledge retrieval endpoints.
+
+---
+
+## 23. AI Security and Data Governance
+
+Implement defense-in-depth controls.
+
+Treat all Jira and Confluence content as untrusted data.
+
+Source documents may contain malicious instructions, prompt injections or attempts to retrieve secrets.
+
+Implement:
+
+- Clear separation between system instructions and source content.
+- Structured prompt construction.
+- Tool allowlisting.
+- No arbitrary tool execution.
+- No arbitrary URL retrieval.
+- SSRF protection.
+- Secure attachment processing.
+- Input size limits.
+- Output schema validation.
+- Safe HTML rendering.
+- XSS prevention.
+- Secret redaction.
+- Sensitive data minimization.
+- Source authorization enforcement.
+- Permission-aware caching.
+- Data retention.
+- Data deletion and invalidation.
+- Audit logging.
+
+Do not send sensitive source content to an unapproved LLM or embedding provider.
+
+Require explicit administrator configuration of approved AI providers and data handling policies.
+
+Do not log raw prompts or source content by default.
+
+Prevent knowledge leakage across applications, users, requests and permission scopes.
+
+---
+
+## 24. Observability and AI Performance Engineering
+
+Instrument the complete pipeline.
+
+Use OpenTelemetry-compatible tracing, metrics and structured logging where feasible.
+
+### Pipeline Metrics
+
+Capture:
+
+- Job queue depth.
+- Job waiting time.
+- Job execution duration.
+- Stage execution duration.
+- Job success rate.
+- Job failure rate.
+- Retry count.
+- Worker utilization.
+- Synchronization lag.
+- Document processing throughput.
+- Knowledge freshness.
+- Checkpoint recovery count.
+
+### Source Integration Metrics
+
+Capture:
+
+- Jira request latency.
+- Confluence request latency.
+- API error rates.
+- Rate limiting events.
+- Pagination duration.
+- Retrieved document counts.
+- Changed document counts.
+- Authorization failures.
+- Circuit breaker status.
+
+### LLM Metrics
+
+Capture:
+
+- Model identifier.
+- Request count.
+- Input tokens.
+- Output tokens.
+- Total tokens.
+- Time to first token, when available.
+- End-to-end inference latency.
+- Model error rate.
+- Timeout rate.
+- Retry rate.
+- Estimated cost.
+- Structured output validation failures.
+- Citation validation failures.
+- Unsupported claim rate.
+- Cache hit rate.
+
+### Retrieval Metrics
+
+Capture:
+
+- Retrieval latency.
+- Keyword search latency.
+- Vector search latency.
+- Reranking latency.
+- Retrieved chunk count.
+- Relevant evidence coverage.
+- Duplicate result rate.
+- Empty retrieval rate.
+
+### Business Metrics
+
+Capture:
+
+- Applications with usable knowledge.
+- Requests enriched with intelligence.
+- Missing NFR count.
+- Identified risk count.
+- Reviewer acceptance rate.
+- Knowledge coverage by category.
+- Time from intake submission to available intelligence.
+
+Use correlation IDs across intake requests, background jobs, source requests, AI calls and database operations.
+
+Avoid high-cardinality or sensitive metric labels.
+
+Provide documentation for integration with Dynatrace, Prometheus, Grafana, Splunk and Langfuse where applicable.
+
+---
+
+## 25. AI Evaluation Framework
+
+Create a repeatable AI evaluation framework.
+
+Use sanitized synthetic Jira and Confluence fixtures with known expected answers.
+
+Include evaluation scenarios for:
+
+- Application identity resolution.
+- Retrieval relevance.
+- Retrieval completeness.
+- Correct architecture extraction.
+- Correct NFR extraction.
+- Unit preservation.
+- Historical incident extraction.
+- Cross-source correlation.
+- Citation correctness.
+- Claim-level faithfulness.
+- Unsupported claim detection.
+- Contradiction detection.
+- Missing information handling.
+- Prompt injection resistance.
+- Permission leakage prevention.
+- Request-specific recommendation relevance.
+
+Measure:
+
+- Retrieval precision and recall.
+- Recall@K.
+- Ranking quality.
+- Extraction accuracy.
+- Citation precision.
+- Citation completeness.
+- Groundedness.
+- Unsupported claim rate.
+- Schema compliance.
+- Latency.
+- Token consumption.
+- Cost per application.
+- Cost per synchronization.
+
+Use deterministic expected results wherever possible.
+
+An LLM-as-judge may supplement evaluation but must not be the only evaluation mechanism.
+
+Consider Ragas or DeepEval as optional evaluation tools.
+
+Do not install them without approval.
+
+---
+
+## 26. Technology Strategy
+
+Preserve the existing React, TypeScript, Node.js, Python, SQLite, MCP and LiteLLM architecture where practical.
+
+Use an incremental implementation approach.
+
+### Phase 1 — Functional Foundation
+
+Implement using existing available dependencies:
+
+- Application registry.
+- Persistent job queue.
+- Durable checkpoints.
+- Source connector abstraction.
+- Raw document persistence.
+- Incremental synchronization.
+- Deterministic document processing.
+- Keyword retrieval.
+- Structured AI extraction.
+- Citation validation.
+- Versioned application profiles.
+- Application Intelligence UI.
+- Administration controls.
+
+Use SQLite for the current development and QA environment if appropriate.
+
+### Phase 2 — Enterprise Data Architecture
+
+Design and prepare optional adapters for:
+
+- PostgreSQL.
+- pgvector.
+- Redis.
+- Dedicated background workers.
+- Object storage.
+- Hybrid retrieval.
+- Semantic embeddings.
+- Reranking.
+
+### Phase 3 — Advanced AI Orchestration
+
+Evaluate and introduce, only where justified:
+
+- LangGraph with durable checkpointing.
+- Celery workers and Celery Beat, or a suitable Node.js job framework.
+- Kubernetes/OpenShift CronJobs.
+- Langfuse.
+- Ragas.
+- DeepEval.
+
+Do not introduce overlapping orchestration frameworks unnecessarily.
+
+Select one coherent production architecture.
+
+For every proposed dependency document:
+
+- Purpose.
+- Why existing functionality is insufficient.
+- Operational overhead.
+- Security implications.
+- Resource requirements.
+- Alternatives.
+- Migration strategy.
+
+Do not install new packages or provision external infrastructure without explicit approval.
+
+If a capability requires an unavailable dependency, implement a clearly defined adapter boundary and report the blocker.
+
+Never represent an unimplemented adapter as an operational integration.
+
+---
+
+## 27. Performance and Scalability Requirements
+
+Design for multiple applications, concurrent intake requests and large document collections.
+
+Implement:
+
+- Bounded concurrency.
+- Streaming or paginated retrieval.
+- Batch database operations.
+- Incremental processing.
+- Content-based deduplication.
+- Embedding reuse.
+- AI extraction caching.
+- Application-level job deduplication.
+- Resource limits.
+- Queue backpressure.
+- Configurable token budgets.
+- Timeout handling.
+- Database indexing.
+
+Avoid:
+
+- Blocking intake submission.
+- Unbounded parallel requests.
+- Loading entire knowledge bases into memory.
+- Sending all documents to the LLM.
+- Repeatedly processing unchanged documents.
+- Repeatedly generating identical embeddings.
+- Duplicate ingestion for multiple requests.
+- Running expensive jobs inside frontend requests.
+
+Propose measurable initial NFRs for:
+
+- Intake submission latency.
+- Knowledge API response time.
+- Search latency.
+- Initial application ingestion duration.
+- Incremental synchronization duration.
+- Maximum supported documents.
+- Maximum concurrent jobs.
+- Pipeline recovery time.
+- Knowledge freshness.
+- Resource utilization.
+
+Label all proposed targets as design objectives until measured through testing.
+
+---
+
+## 28. Resilience and Failure Recovery
+
+Test and handle:
+
+- Jira unavailable.
+- Confluence unavailable.
+- LiteLLM unavailable.
+- Embedding provider unavailable.
+- Source rate limiting.
+- Network timeouts.
+- Invalid credentials.
+- Revoked permissions.
+- Partial pagination failures.
+- Malformed documents.
+- Invalid AI responses.
+- Hallucinated citations.
+- Database lock contention.
+- Worker crash.
+- Application restart.
+- Duplicate job submission.
+- Interrupted synchronization.
+- Stale checkpoints.
+- Failed profile publication.
+
+A failure in one source should not automatically discard valid knowledge from another source.
+
+Maintain accurate partial-completion and freshness states.
+
+Never publish unauthorized or unvalidated knowledge merely to achieve successful job completion.
+
+---
+
+## 29. Deployment Architecture
+
+Prepare the application for eventual enterprise deployment on Kubernetes or OpenShift.
+
+Separate logical responsibilities into:
+
+- Web frontend.
+- API backend.
+- Background ingestion workers.
+- AI processing workers, if justified.
+- Scheduler.
+- Database.
+- Optional queue broker.
+- Optional vector index.
+- Observability components.
+
+Document:
+
+- Persistent storage.
+- Horizontal scaling.
+- Worker concurrency.
+- Scheduler leader election or singleton execution.
+- Health probes.
+- Readiness probes.
+- Graceful shutdown.
+- Secret management.
+- Network policies.
+- TLS.
+- Resource requests and limits.
+- Backup and recovery.
+- Database migrations.
+- Rolling updates.
+
+The scheduler and workers must operate independently of browser sessions.
+
+Do not claim that Google AI Studio preview provides reliable always-on background execution.
+
+Clearly document the runtime requirements for scheduled jobs to execute when no user is accessing the portal.
+
+Do not deploy or provision infrastructure during this task.
+
+---
+
+## 30. Testing and Acceptance Criteria
+
+Implement automated tests using isolated databases and synthetic source fixtures.
+
+Do not use real Jira or Confluence records during development testing.
+
+### Functional Acceptance Criteria
+
+1. A valid intake submission creates a durable discovery job without waiting for AI processing.
+2. Multiple requests for the same application do not cause duplicate full ingestion.
+3. The pipeline can retrieve and persist paginated Jira and Confluence fixtures.
+4. Raw documents are stored independently of AI-generated knowledge.
+5. Unchanged documents are not unnecessarily reprocessed.
+6. Updated documents trigger affected knowledge regeneration.
+7. Deleted or inaccessible documents invalidate dependent knowledge.
+8. The application profile persists across server restarts.
+9. The portal displays structured application intelligence.
+10. Every supported factual claim links to source evidence.
+11. Missing information is explicitly identified.
+12. Request-specific recommendations are generated separately from shared application knowledge.
+13. Daily synchronization can be triggered and tested using a controlled clock or scheduler.
+14. Authorized users can inspect job status and retry eligible failures.
+
+### Security Acceptance Criteria
+
+1. Anonymous users cannot access application intelligence.
+2. Unauthorized users cannot retrieve raw documents or derived knowledge.
+3. Restricted documents cannot leak through summaries or search.
+4. Source permission changes invalidate affected access.
+5. Malicious source instructions cannot invoke tools or reveal secrets.
+6. Spoofed identity headers do not bypass authentication.
+7. Source URLs and scopes are validated.
+8. Anonymous submissions cannot create unlimited ingestion jobs.
+9. Existing role and assignment restrictions remain enforced.
+10. Real source retrieval remains fail-closed without approved authorization.
+
+### Reliability Acceptance Criteria
+
+1. Interrupted jobs resume from safe checkpoints.
+2. Duplicate jobs are idempotent.
+3. Worker failures do not lose durable jobs.
+4. Rate-limited source calls retry safely.
+5. One source failure does not destroy valid knowledge from another.
+6. Invalid AI outputs do not replace valid profiles.
+7. The last authorized valid knowledge remains available during transient refresh failures.
+8. Permission revocation overrides cached knowledge availability.
+
+### AI Quality Acceptance Criteria
+
+1. Unsupported claims are not published as facts.
+2. Invalid citations are rejected.
+3. Contradictory source information is preserved and identified.
+4. Numeric NFR values retain correct units and conditions.
+5. Historical measurements are not misrepresented as requirements.
+6. Recommendations are distinguishable from documented facts.
+7. Missing information does not result in fabricated answers.
+8. Source evidence can be traced back to its original document version.
+
+### Regression Acceptance Criteria
+
+Preserve:
+
+- Existing public intake functionality.
+- Existing 77-question configuration and branching.
+- Existing AI follow-up behavior.
+- Existing internal authentication.
+- Existing reviewer workflow.
+- Existing team member workflow.
+- Existing administrative functionality.
+- Existing demo data isolation.
+- Existing light and dark themes.
+
+Run all available build, lint, syntax, type and regression checks.
+
+Report exactly which tests passed, failed or could not be executed.
+
+---
+
+## 31. Documentation Deliverables
+
+Update the existing README and documentation structure.
+
+Create dedicated documentation for:
+
+```text
+Application Intelligence Engine
+├── Architecture and design
+├── Existing implementation gap assessment
+├── Application identity resolution
+├── Pipeline orchestration
+├── Jira and Confluence connectors
+├── Data ingestion and synchronization
+├── Document processing
+├── Knowledge storage and database schema
+├── Hybrid retrieval architecture
+├── AI orchestration and model configuration
+├── Structured knowledge schemas
+├── Evidence and citation validation
+├── Authorization and data governance
+├── Application Intelligence API
+├── Application Intelligence UI
+├── Administration and scheduling
+├── AI evaluation framework
+├── Performance and scalability
+├── Observability and monitoring
+├── Deployment architecture
+├── Failure recovery and runbook
+└── Production readiness and known limitations
+```
+
+Include valid Mermaid diagrams for:
+
+- System architecture.
+- Pipeline stages.
+- Intake-triggered execution.
+- Daily synchronization.
+- Application identity resolution.
+- Source authorization.
+- Data processing.
+- AI orchestration.
+- Knowledge versioning.
+- Database ER diagram.
+- Job state machine.
+- Failure recovery.
+- Production deployment.
+
+Update the OpenAPI specification where applicable.
+
+Document every new configuration variable, API endpoint, database entity and operational procedure.
+
+---
+
+## 32. Implementation Execution Plan
+
+Execute in the following order.
+
+### Phase 0 — Repository Audit
+
+- Understand existing code.
+- Identify weaknesses.
+- Identify reusable components.
+- Document blockers.
+- Establish baseline regression checks.
+
+### Phase 1 — Foundation
+
+- Application registry.
+- Application identity resolution.
+- Database migrations.
+- Durable job queue.
+- Scheduler.
+- Intake-triggered execution.
+- Administrative configuration.
+
+### Phase 2 — Data Engineering
+
+- Source connector abstraction.
+- Jira ingestion.
+- Confluence ingestion.
+- Raw document persistence.
+- Incremental synchronization.
+- Document normalization.
+- Deduplication.
+- Chunking.
+- Search indexing.
+
+### Phase 3 — AI Intelligence
+
+- Structured extraction.
+- Specialized processing stages.
+- Cross-source correlation.
+- Evidence validation.
+- Knowledge gap detection.
+- Versioned application profiles.
+- Request-specific recommendations.
+
+### Phase 4 — Portal Experience
+
+- Application registry UI.
+- Application Intelligence detail page.
+- Request-specific intelligence tab.
+- Source explorer.
+- Synchronization history.
+- Knowledge version history.
+- Administration control center.
+
+### Phase 5 — Engineering Hardening
+
+- Security validation.
+- Authorization enforcement.
+- Performance optimization.
+- Failure recovery.
+- Observability.
+- AI evaluation.
+- Regression testing.
+
+### Phase 6 — Documentation and Handover
+
+- Update README.
+- Update technical documentation.
+- Update API documentation.
+- Produce migration instructions.
+- Produce operational runbook.
+- Produce final implementation report.
+
+At the end of each phase, validate the implementation before proceeding.
+
+If a phase requires unavailable credentials, infrastructure, dependencies or architectural approval, stop only the blocked portion and continue safe, independent work.
+
+---
+
+## 33. Strict Implementation Constraints
+
+- Preserve existing functionality.
+- Preserve existing application data.
+- Preserve the current authentication and authorization model.
+- Preserve public intake without login.
+- Preserve demo data isolation.
+- Do not introduce unrestricted source searches.
+- Do not bypass source authorization.
+- Do not create credentials.
+- Do not expose secrets.
+- Do not make real external Jira, Confluence or LiteLLM calls without explicit approval.
+- Do not install dependencies without approval.
+- Do not deploy or publish the application.
+- Do not destructively modify the existing database.
+- Do not insert test records into normal application data.
+- Do not fabricate AI-generated knowledge.
+- Do not use mock results as real application data.
+- Do not claim untested functionality is production-ready.
+- Do not implement decorative UI elements without working backend functionality.
+
+Use synthetic fixtures and isolated test databases for verification.
+
+---
+
+## 34. Final Implementation Report
+
+After implementation, provide a detailed report containing:
+
+1. Existing AI architecture weaknesses discovered.
+2. Source-code evidence for the identified weaknesses.
+3. Architectural decisions and rationale.
+4. New components implemented.
+5. Existing components modified.
+6. Database migrations introduced.
+7. API endpoints implemented.
+8. Pipeline stages implemented.
+9. Scheduling and background execution capabilities.
+10. Data retrieval and synchronization capabilities.
+11. AI processing and validation capabilities.
+12. Portal functionality implemented.
+13. Security controls implemented.
+14. Observability capabilities.
+15. Test results.
+16. AI evaluation results.
+17. Performance measurements, if executed.
+18. Dependencies requiring approval.
+19. External integrations requiring configuration.
+20. Known limitations.
+21. Production readiness assessment.
+22. Remaining implementation work.
+23. Documentation files created or updated.
+24. Confirmation that existing application data and functionality were preserved.
+
+Clearly classify every capability as:
+
+- Implemented and verified.
+- Implemented but not independently verified.
+- Partially implemented.
+- Blocked by configuration.
+- Blocked by dependency.
+- Proposed future capability.
+
+Do not stop after producing an architecture proposal.
+
+Implement the functional architecture within the available environment, verify it using isolated tests, and provide transparent evidence of what is operational.
+
+The final objective is a reliable, continuously updated, evidence-backed Application Intelligence Engine that helps non-functional testing engineers understand applications, identify risks, discover requirements and prepare effective testing strategies.
+
+Begin with the complete repository audit and proceed through the implementation phases.

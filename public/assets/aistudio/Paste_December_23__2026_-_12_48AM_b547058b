@@ -1,0 +1,1864 @@
+# Veritas NFT — Experience 2.0: Complete UI/UX Transformation
+
+## 1. Role and Objective
+
+Act as a Principal Product Designer, Senior UI/UX Architect, Design System Engineer, Frontend Architect, Accessibility Specialist, Data Visualization Engineer and Enterprise Product Strategist.
+
+Your objective is to comprehensively redesign the existing Veritas NFT application into a premium, modern, visually intelligent and human-centric enterprise engineering platform.
+
+The current application is excessively dependent on text, numbers, traditional forms, tables and repetitive dashboard components.
+
+Transform this experience into a visually engaging, intuitive, interactive and action-oriented platform without compromising functionality, accessibility, security, performance or information accuracy.
+
+The application should communicate complex engineering information through visual storytelling rather than overwhelming users with information.
+
+The redesign initiative shall be called:
+
+**Veritas Experience 2.0 — Visual, Intelligent, Human-Centric Engineering**
+
+Product philosophy:
+
+**Understand before you test.**
+
+---
+
+## 2. Audit the Existing Application
+
+Before making changes, inspect the entire repository and every existing user-facing screen.
+
+Review:
+
+- Public landing page.
+- Public intake questionnaire.
+- Testing track selection.
+- Conditional question branching.
+- AI-generated follow-up questions.
+- Submission confirmation.
+- Internal login.
+- Reviewer dashboard.
+- Team member dashboard.
+- Administrator dashboard.
+- Request listing.
+- Request detail pages.
+- Assignment workflows.
+- Application Intelligence.
+- Knowledge base.
+- Jira and Confluence integrations.
+- AI pipeline monitoring.
+- Configuration screens.
+- User management.
+- Form builder.
+- Navigation.
+- Light and dark themes.
+- Responsive layouts.
+- Existing reusable components.
+
+Identify:
+
+- Excessive text density.
+- Repetitive numeric cards.
+- Poor visual hierarchy.
+- Unnecessary information duplication.
+- Inconsistent spacing.
+- Inconsistent typography.
+- Inconsistent iconography.
+- Confusing navigation.
+- Excessive clicks.
+- Poor discoverability.
+- Cognitive overload.
+- Long and difficult forms.
+- Accessibility issues.
+- Unclear system feedback.
+- Missing empty states.
+- Missing loading states.
+- Missing error states.
+- Mobile usability issues.
+- Frontend performance concerns.
+
+Create a screen-by-screen UX audit with the current problem, user impact, proposed improvement and implementation priority.
+
+Do not rely solely on previous documentation. Inspect the actual implementation.
+
+---
+
+## 3. Design Vision
+
+Create a distinctive visual identity inspired by the usability and craftsmanship of modern products such as:
+
+- Linear.
+- Notion.
+- Vercel.
+- Stripe.
+- Figma.
+- GitHub.
+- Dynatrace.
+- Grafana.
+
+Use these products as design inspiration, not as templates to copy.
+
+Veritas must have its own recognizable visual identity.
+
+The application should feel:
+
+- Premium.
+- Intelligent.
+- Professional.
+- Modern.
+- Calm.
+- Spacious.
+- Trustworthy.
+- Purposeful.
+- Engineering-focused.
+- Visually consistent.
+
+Avoid:
+
+- Generic AI-generated dashboard designs.
+- Excessive cards and nested cards.
+- Excessive rounded containers.
+- Unnecessary gradients.
+- Excessive glassmorphism.
+- Decorative charts without useful information.
+- Oversized headings.
+- Excessive whitespace that reduces productivity.
+- Random illustrations.
+- Inconsistent icon styles.
+- Excessive animation.
+- Large walls of text.
+- Repetitive KPI cards.
+- Unnecessary modal dialogs.
+- Excessive use of coloured badges.
+
+Every visual element must have a clear purpose.
+
+---
+
+## 4. User Experience Principles
+
+Apply the following principles throughout the application.
+
+### Visual First, Details on Demand
+
+Present the most important information visually.
+
+Allow users to progressively reveal supporting details, source evidence, technical information and historical records.
+
+Do not remove important engineering information simply to make the interface cleaner.
+
+### Action-Oriented Design
+
+Every major screen should answer:
+
+- What is happening?
+- Why does it matter?
+- What requires my attention?
+- What should I do next?
+
+### Recognition Over Recall
+
+Use familiar icons, contextual labels, visual categories and consistent navigation.
+
+Users should not need to memorize where features are located.
+
+### Role-Based Experience
+
+Design different workspaces around the responsibilities of each user role.
+
+### Progressive Disclosure
+
+Display summaries first, followed by expandable details, drawers, tabs and drill-down views.
+
+### Explainable AI
+
+Make AI-generated information distinguishable from source facts, human decisions and verified requirements.
+
+### Accessibility by Default
+
+Ensure the experience is usable without relying exclusively on colour, animation, images or mouse interactions.
+
+---
+
+## 5. Establish a Complete Veritas Design System
+
+Create a centralized, reusable design system rather than individually styling every page.
+
+### Colour System
+
+Use the following proposed brand palette as a starting point:
+
+- Deep navy: `#172554`
+- Primary blue: `#2563EB`
+- Intelligence violet: `#7C3AED`
+- Teal: `#0D9488`
+- Success green: `#16A34A`
+- Warning amber: `#F59E0B`
+- Critical red: `#DC2626`
+
+Refine these colours where necessary to meet accessibility and visual consistency requirements.
+
+Define semantic design tokens for:
+
+- Backgrounds.
+- Surfaces.
+- Elevated surfaces.
+- Borders.
+- Primary text.
+- Secondary text.
+- Disabled text.
+- Interactive elements.
+- Focus indicators.
+- Selection states.
+- Success.
+- Warning.
+- Error.
+- Information.
+- AI-generated content.
+- Chart series.
+
+Use semantic tokens instead of hardcoded colours throughout components.
+
+### Typography
+
+Use Inter or an equivalent modern, highly readable font.
+
+Define a consistent typography scale for:
+
+- Page titles.
+- Section headings.
+- Component headings.
+- Body text.
+- Supporting descriptions.
+- Captions.
+- Labels.
+- Numeric metrics.
+- Code and technical identifiers.
+
+Use tabular numerals for engineering metrics where appropriate.
+
+### Layout and Spacing
+
+Define:
+
+- Consistent spacing scale.
+- Page margins.
+- Content widths.
+- Grid system.
+- Component padding.
+- Responsive breakpoints.
+- Border radius.
+- Elevation.
+- Dividers.
+- Visual density.
+
+Provide comfortable and compact density options for internal users where useful.
+
+### Component Library
+
+Create or consolidate reusable components for:
+
+- Buttons.
+- Inputs.
+- Selectors.
+- Checkboxes.
+- Radio controls.
+- Search fields.
+- Navigation.
+- Breadcrumbs.
+- Tabs.
+- Tooltips.
+- Popovers.
+- Drawers.
+- Dialogs.
+- Status indicators.
+- Progress indicators.
+- Timelines.
+- Data tables.
+- Metric summaries.
+- Charts.
+- Empty states.
+- Loading skeletons.
+- Error states.
+- Evidence panels.
+- AI insight panels.
+- Architecture nodes.
+- Workflow stages.
+
+Avoid duplicated component implementations.
+
+Reuse existing dependencies where possible.
+
+---
+
+## 6. Iconography and Symbol System
+
+Introduce a consistent iconography system using Lucide or an equivalent existing icon library.
+
+Use icons to improve recognition and reduce unnecessary text.
+
+Define semantic icons for:
+
+### Testing Disciplines
+
+- Performance Testing — speedometer or gauge.
+- Performance Engineering — activity waveform.
+- Resilience Testing — shield and recovery.
+- Security Testing — lock or shield.
+- Accessibility Testing — accessibility symbol.
+- Observability — monitoring waveform or radar.
+- UI/UX Testing — interface layout.
+
+### Application Intelligence
+
+- Architecture — network.
+- API — connected endpoints.
+- Database — database cylinder.
+- Infrastructure — server.
+- Cloud — cloud.
+- Container — container.
+- Dependencies — connected nodes.
+- Knowledge — book or document.
+- AI — intelligence or sparkle.
+- Evidence — verified document.
+- Risk — warning triangle.
+- Requirements — checklist.
+- History — clock.
+- Synchronization — refresh.
+- Pipeline — workflow.
+
+### Request Status
+
+- New.
+- Awaiting review.
+- Assigned.
+- In progress.
+- Blocked.
+- Completed.
+- Cancelled.
+- Failed.
+
+Map icons to the actual existing application statuses.
+
+Maintain consistent icon sizes, stroke widths, alignment and colour semantics.
+
+Do not use emojis as the primary enterprise icon system.
+
+Do not replace important text labels with ambiguous icons.
+
+Provide accessible names and tooltips for icon-only actions.
+
+---
+
+## 7. Custom AI-Generated Visual Asset Library
+
+Create a cohesive visual asset library specifically for Veritas NFT.
+
+Do not use random stock photographs or unrelated illustrations.
+
+Use AI-generated illustrations where image generation capabilities are available.
+
+### Illustration Style
+
+All illustrations should follow a consistent visual language:
+
+- Minimal geometric or isometric composition.
+- Subtle dimensional depth.
+- Clean technical forms.
+- Restrained navy, blue, teal and violet palette.
+- Soft lighting.
+- Professional enterprise aesthetic.
+- Minimal background.
+- No embedded text.
+- No watermarks.
+- No third-party branding.
+- No unnecessary human characters.
+- Consistent perspective and proportions.
+
+The illustrations should remain visually effective in both light and dark themes.
+
+### Required Asset Categories
+
+Create dedicated visual assets for:
+
+**Brand and onboarding**
+
+- Veritas brand illustration.
+- Engineering intelligence.
+- Welcome experience.
+- Internal workspace onboarding.
+
+**Testing disciplines**
+
+- Performance Testing.
+- Performance Engineering.
+- Resilience Testing.
+- Security Testing.
+- Accessibility Testing.
+- Observability.
+- UI/UX Testing.
+
+**Application Intelligence**
+
+- Application discovery.
+- Architecture analysis.
+- Knowledge collection.
+- Jira and Confluence document processing.
+- AI reasoning.
+- Evidence validation.
+- Knowledge publication.
+- Dependency mapping.
+
+**Workflow and feedback**
+
+- Successful request submission.
+- No assigned requests.
+- No search results.
+- No application knowledge.
+- Synchronization in progress.
+- Synchronization completed.
+- Connection unavailable.
+- Authorization required.
+- Something went wrong.
+
+### Asset Management
+
+Store assets locally in a structured directory such as:
+
+```text
+public/assets/
+├── brand/
+├── illustrations/
+│   ├── onboarding/
+│   ├── testing-tracks/
+│   ├── intelligence/
+│   ├── workflows/
+│   └── empty-states/
+├── icons/
+└── backgrounds/
+```
+
+Use SVG for lightweight geometric illustrations and interface symbols.
+
+Use optimized WebP or AVIF for raster illustrations where appropriate.
+
+Provide meaningful alternative text for informative illustrations and mark purely decorative illustrations appropriately.
+
+Lazy-load noncritical assets.
+
+Do not generate images dynamically whenever a user opens a page.
+
+If image generation is unavailable, create a consistent set of original lightweight SVG illustrations and provide an asset generation manifest containing detailed prompts for future AI-generated replacements.
+
+Do not claim that AI-generated images exist unless actual assets were created.
+
+---
+
+## 8. Global Navigation and Application Shell
+
+Redesign the internal application shell.
+
+### Sidebar
+
+Create a collapsible navigation sidebar with:
+
+- Veritas brand identity.
+- Workspace navigation.
+- Role-specific modules.
+- Consistent icons.
+- Active navigation indicators.
+- Expandable groups.
+- Compact icon-only mode.
+- User profile.
+- Theme settings.
+
+Suggested navigation structure, subject to existing permissions:
+
+- Workspace.
+- Requests.
+- My Work.
+- Applications.
+- Application Intelligence.
+- Knowledge Explorer.
+- Reports.
+- Administration.
+- Settings.
+
+Do not display modules that the current user is unauthorized to access.
+
+### Top Navigation
+
+Provide:
+
+- Contextual breadcrumbs.
+- Global search.
+- Command palette.
+- Relevant page actions.
+- Notifications.
+- User profile.
+
+### Command Palette
+
+Implement a keyboard-accessible command palette using Ctrl/Cmd + K.
+
+Support authorized actions such as:
+
+- Search requests.
+- Search applications.
+- Search knowledge.
+- Navigate modules.
+- Open assigned work.
+- Access settings.
+- Open recent items.
+- Trigger permitted actions.
+
+Search results must respect existing role, assignment and source-level authorization.
+
+---
+
+## 9. External User Experience — Public Service Portal
+
+Redesign the public experience as a guided engineering service portal.
+
+External users should not feel like they are completing a long administrative form.
+
+### Public Landing Page
+
+Create a clean, visually engaging landing page containing:
+
+- Veritas brand identity.
+- Clear explanation of the portal.
+- Primary action to submit a testing request.
+- Visual testing service categories.
+- Simple explanation of the request process.
+- Estimated completion time only when supported by actual questionnaire complexity or measured data.
+- Guidance for users unfamiliar with non-functional testing.
+
+Use a restrained custom illustration to establish the product identity.
+
+Do not expose internal application data, request counts, source documents or operational metrics.
+
+### Testing Track Selection
+
+Replace text-heavy selectors with interactive service cards.
+
+Each card should contain:
+
+- Custom illustration or semantic icon.
+- Testing discipline name.
+- Short description.
+- Typical use cases.
+- Clear selection state.
+
+Preserve the actual supported testing tracks and selection rules.
+
+Do not introduce unsupported testing services merely for visual completeness.
+
+### Guided Intake Questionnaire
+
+Transform the existing questionnaire into a progressive, multi-stage experience.
+
+Suggested stages:
+
+1. Application information.
+2. Testing objectives.
+3. Testing scope.
+4. Workload and requirements.
+5. Environment and dependencies.
+6. Additional information.
+7. Review and submission.
+
+Derive the actual stages from the existing questionnaire and conditional branching logic.
+
+Preserve all existing questions, question IDs, validation rules, required fields and branching behaviour.
+
+Display only relevant questions.
+
+Use:
+
+- Visual stepper.
+- Progress indicator.
+- Section illustrations where appropriate.
+- Contextual help.
+- Inline validation.
+- Smart input controls.
+- Accessible selection cards.
+- Expandable technical explanations.
+- Clear navigation.
+- Review before submission.
+
+Allow users to navigate backward without losing valid answers.
+
+Do not make previously hidden answers appear in the submitted payload if existing branching rules exclude them.
+
+Do not introduce insecure browser persistence of sensitive intake data.
+
+### AI-Assisted Questionnaire
+
+Present AI-generated follow-up questions as contextual assistance.
+
+Clearly explain:
+
+- Why the question is being asked.
+- Whether it is required.
+- How the answer helps the engineering team.
+
+Provide graceful fallback when AI is unavailable.
+
+Do not make AI availability a prerequisite for submitting a valid request.
+
+Do not expose internal Jira or Confluence knowledge to anonymous submitters.
+
+### Submission Confirmation
+
+Create a visually polished confirmation experience containing:
+
+- Success illustration.
+- Request reference ID.
+- Submission summary.
+- What happens next.
+- Relevant contact or support guidance.
+- Copy reference ID action.
+- Return to home action.
+
+Do not introduce anonymous request tracking unless a secure tracking mechanism is explicitly implemented and approved.
+
+---
+
+## 10. Internal Reviewer Workspace
+
+Redesign the reviewer dashboard as an intelligent engineering command centre.
+
+Prioritize work that requires attention rather than displaying every available metric.
+
+### Reviewer Overview
+
+Display:
+
+- Requests awaiting review.
+- Requests requiring clarification.
+- Unassigned requests.
+- Blocked requests.
+- Upcoming deadlines, if available.
+- Recently submitted requests.
+- Application intelligence readiness.
+- Recommended next actions.
+
+Use concise visual summaries.
+
+Avoid a dashboard containing numerous equally weighted KPI cards.
+
+### Request Triage
+
+Provide alternative views:
+
+- List.
+- Kanban.
+- Compact table.
+- Timeline where appropriate.
+
+Kanban columns must reflect actual supported request states.
+
+Support:
+
+- Search.
+- Filtering.
+- Sorting.
+- Saved views where feasible.
+- Testing track indicators.
+- Priority indicators.
+- Assignment status.
+- Knowledge readiness.
+- Relevant deadlines.
+
+Drag-and-drop status changes must enforce existing workflow transitions and server-side authorization.
+
+Provide keyboard-accessible alternatives.
+
+### Split-View Request Review
+
+Introduce a focused review experience.
+
+Use a responsive layout with:
+
+- Request information.
+- Intake answers.
+- AI-generated briefing.
+- Application intelligence.
+- Supporting source evidence.
+- Assignment actions.
+- Reviewer notes.
+- Activity history.
+
+Allow reviewers to inspect supporting evidence without repeatedly navigating away from the request.
+
+### AI Reviewer Briefing
+
+Provide a concise, structured briefing showing:
+
+- What the request is about.
+- Application context.
+- Testing objectives.
+- Missing requirements.
+- Potential risks.
+- Historical issues.
+- Recommended clarification questions.
+- Suggested next steps.
+
+Clearly distinguish verified source information from AI recommendations.
+
+---
+
+## 11. Team Member Engineering Workspace
+
+Design a focused workspace for assigned engineering activities.
+
+### My Work
+
+Display:
+
+- Assigned requests.
+- Current priorities.
+- Work requiring attention.
+- Recently updated applications.
+- Blocked activities.
+- Upcoming milestones.
+- Recently completed work.
+
+### Engineering Request Workspace
+
+Organize each assigned request around:
+
+- Request overview.
+- Testing scope.
+- Application intelligence.
+- Requirements.
+- Architecture.
+- Historical findings.
+- Testing recommendations.
+- Evidence.
+- Progress.
+- Activity history.
+
+Use progressive disclosure and contextual navigation.
+
+### Visual Testing Readiness
+
+Display readiness indicators for relevant categories such as:
+
+- Application understanding.
+- Requirements availability.
+- Environment readiness.
+- Test data readiness.
+- Workload information.
+- Dependency understanding.
+- Monitoring readiness.
+
+Calculate indicators using documented, measurable criteria.
+
+Do not generate arbitrary readiness percentages.
+
+Allow engineers to drill down into missing information and supporting evidence.
+
+---
+
+## 12. Administrator Experience
+
+Redesign the administrator dashboard as an operational control centre.
+
+Group configuration into logical categories:
+
+- User management.
+- Roles and permissions.
+- Questionnaire management.
+- Application registry.
+- Jira integration.
+- Confluence integration.
+- AI configuration.
+- Application Intelligence.
+- Pipeline scheduling.
+- Knowledge storage.
+- Observability.
+- System settings.
+
+Use visually distinct configuration sections without excessive card nesting.
+
+### Integration Health
+
+Display:
+
+- Jira connectivity.
+- Confluence connectivity.
+- LiteLLM availability.
+- Embedding provider status, if implemented.
+- Last successful connection check.
+- Authorization status.
+- Relevant errors.
+- Configuration completeness.
+
+Distinguish:
+
+- Not configured.
+- Configured but unverified.
+- Connected.
+- Degraded.
+- Authorization required.
+- Unavailable.
+
+Do not display fake health indicators.
+
+### Questionnaire Builder
+
+Improve the form builder using:
+
+- Visual question hierarchy.
+- Question type icons.
+- Conditional branching visualization.
+- Drag-and-drop ordering where supported.
+- Question preview.
+- Validation indicators.
+- Dependency relationships.
+- Clear save and publish actions.
+
+Preserve existing questionnaire configuration semantics.
+
+Provide accessible alternatives to drag-and-drop interactions.
+
+---
+
+## 13. Application Intelligence — Signature Product Experience
+
+Transform Application Intelligence into the visual centrepiece of Veritas.
+
+Do not present application knowledge as one large AI-generated report.
+
+Create an interactive application blueprint and engineering knowledge workspace.
+
+### Application Overview
+
+Display:
+
+- Application identity.
+- Business purpose.
+- Business criticality.
+- Key business capabilities.
+- Critical transactions.
+- Technology stack.
+- Major dependencies.
+- Important NFRs.
+- Historical risks.
+- Knowledge freshness.
+- Evidence coverage.
+- Outstanding knowledge gaps.
+
+Use a short executive summary followed by structured visual sections.
+
+### Application Blueprint
+
+Create an interactive architecture and dependency visualization.
+
+Represent:
+
+- User-facing applications.
+- API gateways.
+- Services.
+- Microservices.
+- Databases.
+- Message queues.
+- Caches.
+- External systems.
+- Cloud infrastructure.
+- Kubernetes/OpenShift workloads.
+- Upstream dependencies.
+- Downstream dependencies.
+
+Use meaningful node icons and directional relationships.
+
+Support:
+
+- Zoom.
+- Pan.
+- Fit to view.
+- Search.
+- Component selection.
+- Relationship highlighting.
+- Category filtering.
+- Full-screen mode where appropriate.
+
+When a user selects a component, display:
+
+- Component purpose.
+- Technology.
+- Related APIs.
+- Associated Jira issues.
+- Relevant Confluence documents.
+- Historical incidents.
+- Relevant NFRs.
+- Known risks.
+- Supporting evidence.
+
+Build the visualization from actual structured application knowledge.
+
+Do not invent architecture components or relationships.
+
+Clearly distinguish documented and inferred relationships.
+
+Provide an accessible textual or tabular alternative to the graph.
+
+### Knowledge Graph
+
+Where supported by the backend, visualize relationships between:
+
+- Applications.
+- Services.
+- Jira issues.
+- Confluence pages.
+- Requirements.
+- Incidents.
+- Releases.
+- Test results.
+- Risks.
+
+Allow users to filter relationship types and inspect evidence.
+
+Avoid displaying excessively large graphs by default.
+
+Use progressive expansion to reduce visual clutter and rendering overhead.
+
+---
+
+## 14. Intelligent Data Visualization
+
+Replace unnecessary text and repetitive numeric cards with meaningful visualizations.
+
+Select the visualization based on the information being communicated.
+
+| Information | Preferred visualization |
+|---|---|
+| Request lifecycle | Kanban or workflow |
+| Request history | Activity timeline |
+| Status distribution | Compact distribution chart |
+| Request trends | Line or bar chart |
+| Application dependencies | Interactive topology |
+| Document relationships | Knowledge graph |
+| Testing progress | Milestone tracker |
+| Risk assessment | Risk matrix |
+| Knowledge coverage | Category coverage bars |
+| Historical performance | Trend chart |
+| NFR compliance | Target versus actual |
+| Release history | Timeline |
+| Pipeline execution | Workflow visualization |
+| Synchronization history | Event timeline |
+| Team workload | Stacked bar or capacity view |
+| AI token usage | Time-series chart |
+| Source health | Status indicators |
+
+### Visualization Standards
+
+Every chart must:
+
+- Answer a specific user question.
+- Use real backend data.
+- Include meaningful labels.
+- Include units.
+- Include appropriate legends.
+- Support useful tooltips.
+- Handle missing data.
+- Handle zero values.
+- Work in light and dark themes.
+- Provide accessible alternatives.
+- Avoid misleading scales.
+
+Do not create charts merely to decorate a dashboard.
+
+Do not replace precise engineering values with ambiguous visual indicators.
+
+Allow users to inspect exact values where necessary.
+
+---
+
+## 15. Non-Functional Requirements Experience
+
+Redesign NFR information into a structured engineering view.
+
+Group requirements by:
+
+- Performance.
+- Scalability.
+- Availability.
+- Reliability.
+- Resilience.
+- Security.
+- Accessibility.
+- Observability.
+- Recovery.
+
+For each requirement, display:
+
+- Metric.
+- Target.
+- Unit.
+- Measurement condition.
+- Environment.
+- Source.
+- Validation status.
+- Last updated date.
+
+Where actual measurements exist, provide target-versus-actual visualizations.
+
+Highlight:
+
+- Missing requirements.
+- Conflicting requirements.
+- Outdated requirements.
+- Unverified requirements.
+- Proposed AI recommendations.
+
+Do not display historical test measurements as approved NFRs.
+
+Use visual indicators with accompanying text labels.
+
+---
+
+## 16. Historical Testing and Risk Intelligence
+
+Create visually structured views for historical testing, incidents and engineering risks.
+
+### Historical Testing
+
+Provide:
+
+- Test execution timeline.
+- Test type indicators.
+- Environment filters.
+- Workload context.
+- Response time trends.
+- Throughput trends.
+- Error rate trends.
+- Resource utilization.
+- Historical findings.
+- Remediation status.
+
+Only compare tests where workload, environment and measurement context are sufficiently compatible.
+
+### Risk Intelligence
+
+Provide:
+
+- Risk category.
+- Severity.
+- Impact.
+- Affected component.
+- Supporting evidence.
+- Review status.
+- Recommended action.
+
+Use a risk matrix only when likelihood and impact values are supported by evidence or clearly identified reviewer assessments.
+
+Do not assign fabricated risk scores.
+
+Allow users to distinguish historical issues from AI-inferred risks.
+
+---
+
+## 17. AI Pipeline Visualization
+
+Integrate a visual workflow for the Application Intelligence Engine.
+
+Display stages such as:
+
+1. Application identification.
+2. Source authorization.
+3. Jira discovery.
+4. Confluence discovery.
+5. Data collection.
+6. Document processing.
+7. Knowledge indexing.
+8. AI extraction.
+9. Cross-source correlation.
+10. Evidence validation.
+11. Knowledge publication.
+
+Adapt stages to the actual implemented pipeline.
+
+Each stage should display:
+
+- Current status.
+- Start time.
+- Completion time.
+- Duration.
+- Records processed.
+- Relevant warnings.
+- Retry state.
+- Error information.
+
+Support:
+
+- Queued state.
+- Running state.
+- Completed state.
+- Partial completion.
+- Failed state.
+- Authorization required.
+- Cancelled state.
+- Retrying state.
+
+Use actual backend job events or appropriately bounded polling.
+
+Do not simulate progress.
+
+If total work is unknown, display an indeterminate progress state rather than an invented percentage.
+
+Preserve the last valid knowledge view during transient refresh failures, subject to authorization.
+
+Provide appropriate refresh, retry and cancellation actions only where supported and authorized.
+
+---
+
+## 18. Source Explorer and Evidence Experience
+
+Create a visually organized evidence explorer for Jira and Confluence.
+
+Provide:
+
+- Source system indicators.
+- Document titles.
+- Document classifications.
+- Last updated timestamps.
+- Relevant passages.
+- Source references.
+- Version information.
+- Validation status.
+
+Introduce contextual evidence drawers.
+
+When users select an AI-generated fact or recommendation, allow them to inspect:
+
+- Supporting source document.
+- Relevant passage.
+- Document version.
+- Extraction context.
+- Evidence status.
+- Original source link.
+
+Use hover previews as optional enhancements, with equivalent keyboard and touch interactions.
+
+Never expose restricted source information through previews, metadata, search results or AI-generated summaries.
+
+---
+
+## 19. Contextual AI Experience
+
+Introduce a consistent visual language for AI assistance.
+
+AI should appear where it helps users make decisions rather than dominating every screen.
+
+Potential features:
+
+- Application briefing.
+- Explain this architecture component.
+- Summarize this Jira issue.
+- Explain this requirement.
+- Identify missing information.
+- Suggest testing scenarios.
+- Explain historical risks.
+- Recommend next steps.
+
+If an application-scoped AI assistant is implemented, it must:
+
+- Respect current application context.
+- Respect user permissions.
+- Retrieve authorized evidence.
+- Provide citations.
+- Clearly identify uncertainty.
+- Avoid fabricated answers.
+- Preserve existing AI safeguards.
+
+Use concise responses with expandable technical details.
+
+Clearly distinguish:
+
+- Source facts.
+- AI interpretations.
+- AI recommendations.
+- Human-reviewed decisions.
+
+Do not introduce an unrestricted autonomous AI assistant.
+
+If the required backend capability does not exist, do not add a nonfunctional chatbot merely for appearance.
+
+---
+
+## 20. Micro-Interactions and Motion Design
+
+Introduce subtle, purposeful interactions.
+
+Use motion for:
+
+- Navigation transitions.
+- Expand and collapse.
+- Selection feedback.
+- Form progression.
+- Successful actions.
+- Loading states.
+- Pipeline stage transitions.
+- Drawer opening.
+- Chart interactions.
+- Architecture node highlighting.
+
+Use short, consistent transition durations, generally around 120–250 milliseconds for simple interface interactions.
+
+Avoid:
+
+- Continuous decorative animations.
+- Large entrance animations on every page.
+- Excessive bouncing.
+- Distracting gradients.
+- Animated backgrounds that reduce readability.
+- Animations that delay user actions.
+
+Respect the operating system's reduced-motion preference.
+
+Do not introduce unnecessary animation dependencies.
+
+---
+
+## 21. Loading, Empty, Error and Success States
+
+Design all system states intentionally.
+
+### Loading
+
+Use:
+
+- Skeleton screens.
+- Progressive content loading.
+- Section-level loading.
+- Indeterminate indicators when progress is unknown.
+
+Avoid blocking the entire application when only one section is loading.
+
+### Empty States
+
+Provide:
+
+- Contextual illustration or icon.
+- Clear explanation.
+- Relevant next action.
+
+Examples:
+
+- No requests assigned.
+- No application knowledge.
+- No search results.
+- No historical test results.
+- No configured integrations.
+
+### Error States
+
+Explain:
+
+- What happened.
+- Which functionality is affected.
+- Whether existing data remains available.
+- What the user can do next.
+
+Do not expose stack traces, credentials or sensitive infrastructure information.
+
+### Success States
+
+Provide concise confirmation for:
+
+- Request submission.
+- Assignment.
+- Configuration update.
+- Synchronization completion.
+- Knowledge review.
+- Task completion.
+
+Avoid excessive notifications for minor interactions.
+
+---
+
+## 22. Responsive Experience
+
+Ensure the application works effectively across:
+
+- Mobile phones.
+- Tablets.
+- Laptops.
+- Desktop monitors.
+- Large engineering displays.
+
+The external intake experience must be mobile-friendly.
+
+The internal workspace should be optimized for desktop productivity while remaining usable on smaller screens.
+
+Implement:
+
+- Responsive navigation.
+- Adaptive layouts.
+- Collapsible sidebars.
+- Stacked split views.
+- Touch-friendly controls.
+- Responsive charts.
+- Responsive architecture views.
+- Appropriate table overflow.
+- Mobile-friendly forms.
+
+Avoid horizontal page scrolling except where a complex visualization or table genuinely requires it.
+
+Test representative viewport widths including 360, 390, 768, 1024, 1440 and 1920 pixels.
+
+---
+
+## 23. Accessibility Requirements
+
+Target WCAG 2.2 AA compliance.
+
+Implement:
+
+- Semantic HTML.
+- Accessible form labels.
+- Accessible error messages.
+- Keyboard navigation.
+- Visible focus indicators.
+- Logical focus order.
+- Appropriate ARIA attributes.
+- Screen reader announcements.
+- Accessible dialogs.
+- Accessible tabs.
+- Accessible charts.
+- Alternative text.
+- Sufficient colour contrast.
+- Reduced-motion support.
+- Accessible drag-and-drop alternatives.
+- Appropriate touch target sizes.
+- Meaningful heading hierarchy.
+
+Do not communicate important information exclusively through:
+
+- Colour.
+- Icons.
+- Images.
+- Hover interactions.
+- Animation.
+- Chart position.
+
+Validate both light and dark themes.
+
+Use automated accessibility checks and manual keyboard testing where available.
+
+Do not claim full WCAG compliance solely because automated checks pass.
+
+---
+
+## 24. Frontend Performance Engineering
+
+The redesigned application must not become slower because of additional illustrations, charts, animations or interactive components.
+
+Treat frontend performance as a core acceptance requirement.
+
+Implement:
+
+- Route-level code splitting where appropriate.
+- Lazy loading.
+- Optimized images.
+- SVG optimization.
+- Efficient rendering.
+- Memoization where justified.
+- Virtualized large lists.
+- Paginated data tables.
+- Bounded graph rendering.
+- Efficient chart updates.
+- Debounced search.
+- Request cancellation.
+- Controlled polling.
+- Avoidance of unnecessary API calls.
+- Stable component state.
+
+Avoid:
+
+- Large unoptimized raster assets.
+- Loading every dashboard module at startup.
+- Rendering thousands of graph nodes simultaneously.
+- Excessive client-side computation.
+- Large animation libraries without justification.
+- Duplicate API requests.
+- Unnecessary re-renders.
+
+Establish baseline measurements before major changes.
+
+Evaluate:
+
+- Largest Contentful Paint.
+- Interaction to Next Paint.
+- Cumulative Layout Shift.
+- JavaScript bundle size.
+- Initial page load.
+- Route navigation latency.
+- API request count.
+- Image transfer size.
+- Memory consumption.
+- Rendering performance.
+
+Use the following proposed Core Web Vitals objectives:
+
+- LCP at or below 2.5 seconds.
+- INP at or below 200 milliseconds.
+- CLS at or below 0.1.
+
+Treat these as performance objectives, not verified results.
+
+Where field data is available, evaluate Core Web Vitals at the 75th percentile.
+
+Document test conditions and measurement limitations.
+
+---
+
+## 25. Light and Dark Theme Experience
+
+Provide a complete and consistent light and dark theme.
+
+Do not implement dark mode by simply inverting colours.
+
+Ensure:
+
+- Appropriate surface hierarchy.
+- Readable text.
+- Accessible contrast.
+- Consistent chart colours.
+- Appropriate illustration appearance.
+- Clear focus indicators.
+- Visible borders.
+- Correct status colours.
+- Comfortable reading experience.
+
+Support:
+
+- Light theme.
+- Dark theme.
+- System preference.
+
+Persist the user's theme preference safely.
+
+All new components must support both themes.
+
+---
+
+## 26. Information Architecture and Content Design
+
+Review all user-facing text.
+
+Improve:
+
+- Page titles.
+- Navigation labels.
+- Field labels.
+- Help text.
+- Button labels.
+- Empty-state messages.
+- Error messages.
+- AI-generated summaries.
+- Technical explanations.
+
+Use clear, concise, professional language.
+
+External users should receive plain-language explanations.
+
+Internal engineers should have access to precise technical terminology and detailed evidence.
+
+Avoid unnecessary repetition.
+
+Use:
+
+- Short summaries.
+- Expandable details.
+- Structured tables.
+- Visual groupings.
+- Contextual explanations.
+- Meaningful headings.
+
+Do not remove information required for engineering decisions, compliance or auditability.
+
+---
+
+## 27. Preserve Existing Application Functionality
+
+This is a comprehensive experience transformation, not a destructive application rewrite.
+
+Preserve:
+
+- Public intake without authentication.
+- Existing questionnaire configuration.
+- Existing question IDs.
+- Existing conditional branching.
+- Existing server-side validation.
+- Existing authentication.
+- Existing role-based authorization.
+- Existing assignment restrictions.
+- Existing request lifecycle.
+- Existing database records.
+- Existing API contracts unless an approved change is required.
+- Existing AI follow-up functionality.
+- Existing LiteLLM configuration.
+- Existing Jira and Confluence integrations.
+- Existing source-level authorization.
+- Existing Application Intelligence architecture.
+- Existing administrative functionality.
+- Existing demo data isolation.
+
+Do not weaken security for visual convenience.
+
+Do not expose internal data to external users.
+
+Do not replace functional components with static visual mockups.
+
+Every interactive feature must be connected to actual application functionality.
+
+If backend functionality is missing, clearly identify the limitation and implement only approved supporting changes.
+
+---
+
+## 28. Implementation Phases
+
+Execute the redesign incrementally.
+
+### Phase 0 — UX and Technical Audit
+
+- Inspect all screens.
+- Identify usability problems.
+- Establish visual and performance baselines.
+- Identify reusable components.
+- Document current functionality.
+- Create a screen-level redesign plan.
+
+### Phase 1 — Design Foundation
+
+- Design tokens.
+- Typography.
+- Colour system.
+- Iconography.
+- Reusable components.
+- Illustration style.
+- Light and dark themes.
+- Responsive layout system.
+
+### Phase 2 — External Experience
+
+- Public landing page.
+- Testing track selection.
+- Guided intake.
+- AI follow-up experience.
+- Review and submission.
+- Confirmation experience.
+- Mobile optimization.
+
+### Phase 3 — Internal Workspaces
+
+- Application shell.
+- Navigation.
+- Reviewer workspace.
+- Team member workspace.
+- Administrator workspace.
+- Request triage.
+- Request detail experience.
+- Global search.
+- Command palette.
+
+### Phase 4 — Visual Intelligence
+
+- Application Intelligence overview.
+- Architecture visualization.
+- Dependency mapping.
+- Knowledge graph.
+- NFR visualization.
+- Historical testing.
+- Risk intelligence.
+- Evidence explorer.
+- AI pipeline visualization.
+
+### Phase 5 — Experience Refinement
+
+- AI-generated or original SVG assets.
+- Micro-interactions.
+- Loading states.
+- Empty states.
+- Error states.
+- Success states.
+- Responsive refinements.
+- Content improvements.
+
+### Phase 6 — Engineering Hardening
+
+- Accessibility testing.
+- Performance testing.
+- Security regression testing.
+- Functional regression testing.
+- Cross-browser testing.
+- Responsive testing.
+- Visual regression testing.
+
+### Phase 7 — Documentation and Handover
+
+- Update README.
+- Document design system.
+- Document component library.
+- Document asset library.
+- Document navigation architecture.
+- Document accessibility standards.
+- Document frontend performance.
+- Produce final implementation report.
+
+At the end of each phase, verify that existing application functionality remains intact.
+
+Do not attempt an uncontrolled rewrite of the entire frontend in a single step.
+
+---
+
+## 29. Testing and Acceptance Criteria
+
+### Functional
+
+- All existing public intake flows continue working.
+- Conditional branching remains correct.
+- Internal authentication remains functional.
+- Reviewer and team member workflows remain functional.
+- Administrative operations remain functional.
+- All new interactive controls perform their advertised actions.
+- Visualizations use actual backend data.
+- Existing source authorization remains enforced.
+
+### User Experience
+
+- Users can identify their primary next action on each major screen.
+- Information hierarchy is clear.
+- Text-heavy screens are reorganized into meaningful sections.
+- Navigation is consistent.
+- Repetitive information is reduced.
+- Complex engineering information supports visual exploration.
+- Detailed evidence remains accessible.
+- External users can complete intake without unnecessary confusion.
+
+### Accessibility
+
+- All essential workflows are keyboard accessible.
+- Forms have accessible labels and error states.
+- Charts and graphs have accessible alternatives.
+- Both themes maintain appropriate contrast.
+- Reduced-motion preferences are respected.
+- Icon-only actions have accessible names.
+
+### Performance
+
+- Compare frontend performance against the original baseline.
+- Document bundle size changes.
+- Document image asset sizes.
+- Verify that new charts and graphs do not introduce uncontrolled rendering overhead.
+- Verify that background job monitoring does not generate excessive API calls.
+- Identify and remediate significant performance regressions.
+
+### Security
+
+- Anonymous users cannot access internal workspaces.
+- Role-based access remains enforced.
+- Restricted source information cannot leak through search, previews, graphs or AI summaries.
+- New frontend components do not introduce unsafe HTML rendering.
+- Sensitive information is not persisted insecurely in the browser.
+
+### Visual Regression
+
+Capture representative before-and-after screenshots where tooling permits.
+
+Review:
+
+- Public landing page.
+- Testing track selection.
+- Intake questionnaire.
+- Submission confirmation.
+- Reviewer dashboard.
+- Team member dashboard.
+- Administrator dashboard.
+- Request detail.
+- Application Intelligence.
+- Architecture visualization.
+- Pipeline monitoring.
+- Light and dark themes.
+- Mobile layouts.
+
+Do not fabricate screenshots or claim visual verification that was not performed.
+
+---
+
+## 30. UX Evaluation
+
+Evaluate the redesigned experience using representative user tasks.
+
+External user tasks:
+
+- Identify the correct testing service.
+- Complete an intake request.
+- Understand an unfamiliar technical question.
+- Review and submit the request.
+- Locate the submission reference.
+
+Reviewer tasks:
+
+- Identify requests requiring attention.
+- Review a newly submitted request.
+- Discover missing requirements.
+- Inspect supporting application knowledge.
+- Assign a request.
+
+Team member tasks:
+
+- Locate assigned work.
+- Understand application architecture.
+- Find existing NFRs.
+- Review historical performance issues.
+- Inspect source evidence.
+
+Administrator tasks:
+
+- Identify a failed integration.
+- Review pipeline status.
+- Locate configuration settings.
+- Update a questionnaire.
+- Investigate a failed synchronization.
+
+Where practical, measure:
+
+- Task completion rate.
+- Task completion time.
+- Number of clicks.
+- Navigation errors.
+- Form validation errors.
+- Accessibility issues.
+- User comprehension.
+- Perceived workload.
+
+Do not invent user satisfaction scores or claim usability testing involving real users unless it occurred.
+
+---
+
+## 31. Documentation Deliverables
+
+Update the existing README and create dedicated UX documentation.
+
+Suggested structure:
+
+```text
+docs/experience/
+├── 01-ux-audit.md
+├── 02-design-vision.md
+├── 03-design-system.md
+├── 04-design-tokens.md
+├── 05-component-library.md
+├── 06-iconography.md
+├── 07-visual-asset-library.md
+├── 08-ai-asset-generation-prompts.md
+├── 09-information-architecture.md
+├── 10-external-user-experience.md
+├── 11-reviewer-workspace.md
+├── 12-team-member-workspace.md
+├── 13-administrator-workspace.md
+├── 14-application-intelligence-ux.md
+├── 15-data-visualization-standards.md
+├── 16-accessibility.md
+├── 17-responsive-design.md
+├── 18-motion-design.md
+├── 19-frontend-performance.md
+├── 20-ux-testing.md
+└── 21-experience-redesign-report.md
+```
+
+Document:
+
+- Design decisions.
+- Design tokens.
+- Reusable components.
+- Asset locations.
+- Asset generation prompts.
+- Component usage.
+- Accessibility considerations.
+- Performance considerations.
+- Screen layouts.
+- Navigation structure.
+- Known limitations.
+- Future improvements.
+
+Provide practical guidance for developers adding new screens while preserving the Veritas design language.
+
+---
+
+## 32. Strict Implementation Constraints
+
+- Do not destroy existing functionality.
+- Do not modify existing production data.
+- Do not weaken authentication or authorization.
+- Do not bypass source-level permissions.
+- Do not fabricate application knowledge.
+- Do not fabricate charts or dashboard metrics.
+- Do not simulate backend progress.
+- Do not introduce nonfunctional buttons.
+- Do not create decorative UI without purpose.
+- Do not remove important technical information.
+- Do not expose sensitive data.
+- Do not install unnecessary dependencies.
+- Do not introduce external image services that transmit application data.
+- Do not deploy or publish the application.
+- Do not make real external integration calls without approval.
+- Do not claim accessibility or performance compliance without evidence.
+
+Prefer reusable, maintainable and lightweight solutions.
+
+Request approval before introducing major new dependencies or architectural changes.
+
+---
+
+## 33. Final Implementation Report
+
+After implementation, provide a comprehensive report containing:
+
+1. Original UX weaknesses discovered.
+2. Screens audited.
+3. Design decisions and rationale.
+4. Design system components implemented.
+5. Icons introduced.
+6. Visual assets created.
+7. AI-generated assets versus original SVG assets.
+8. External experience improvements.
+9. Reviewer experience improvements.
+10. Team member experience improvements.
+11. Administrator experience improvements.
+12. Application Intelligence visualizations.
+13. Data visualization improvements.
+14. Navigation improvements.
+15. Accessibility improvements.
+16. Responsive design improvements.
+17. Frontend performance measurements.
+18. Functional regression results.
+19. Security regression results.
+20. Before-and-after comparisons.
+21. Files created or modified.
+22. New dependencies, if any.
+23. Known limitations.
+24. Remaining work.
+25. Documentation updates.
+
+Classify each feature as:
+
+- Implemented and verified.
+- Implemented but not independently verified.
+- Partially implemented.
+- Blocked by backend functionality.
+- Blocked by dependency or environment.
+- Proposed future enhancement.
+
+Do not stop after generating a design proposal, static mockup or implementation plan.
+
+Implement the actual experience transformation within the existing application.
+
+The final application must feel like a premium, purpose-built engineering intelligence platform rather than a collection of text-heavy forms, tables and dashboards.
+
+Prioritize usability, visual clarity, engineering productivity, accessibility, performance and maintainability.
+
+Begin with the complete UX and repository audit, establish the design system, and proceed through the implementation phases.

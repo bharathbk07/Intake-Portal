@@ -1,0 +1,201 @@
+# Veritas Architecture 3.0 — Kubernetes / OpenShift Reference Manifests
+# Security posture: non-root, read-only root fs (writable /tmp & data volume),
+# drop ALL capabilities, seccomp RuntimeDefault, default-deny NetworkPolicies,
+# explicit resource requests/limits, startup/readiness/liveness probes, HPA, and PDB.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: veritas-platform
+  labels:
+    app.kubernetes.io/part-of: veritas-nft
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: veritas-config
+  namespace: veritas-platform
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  VERITAS_SERVICE_NAME: "veritas-core"
+  VERITAS_DEMO_MODE: "false"
+  VERITAS_ENFORCE_HSTS: "true"
+  VERITAS_CSP_FRAME_ANCESTORS: "'none'"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: veritas-app
+  namespace: veritas-platform
+  labels:
+    app.kubernetes.io/name: veritas-app
+    app.kubernetes.io/component: core-bff
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: veritas-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: veritas-app
+        app.kubernetes.io/component: core-bff
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "3000"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: veritas-app
+          image: ghcr.io/your-org/veritas-nft:3.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: veritas-config
+            - secretRef:
+                name: veritas-runtime-secrets
+                optional: false
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: data
+              mountPath: /app/backend/data
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "384Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: http
+            failureThreshold: 12
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 4
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: veritas-app
+  namespace: veritas-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: veritas-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: veritas-app-hpa
+  namespace: veritas-platform
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: veritas-app
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: veritas-app-pdb
+  namespace: veritas-platform
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: veritas-app
+---
+# Default-deny NetworkPolicy for Zero Trust east-west isolation
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: veritas-platform
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway-to-veritas
+  namespace: veritas-platform
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: veritas-app
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+# Note: For OpenShift deployments, omit fixed `runAsUser` so OpenShift SCC assigns an arbitrary UID
+# and expose `veritas-app` Service via an edge-TLS OpenShift Route.
+# Note: Replace `emptyDir` for `/app/backend/data` only while on SQLite; target stateless pods use
+# external PostgreSQL (with pgvector), Redis, RabbitMQ, and S3-compatible object storage.
