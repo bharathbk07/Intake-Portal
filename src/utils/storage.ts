@@ -21,6 +21,9 @@ export function loadPortalState(): PortalState {
     }
     return {
       questions: parsed.questions,
+      tracks: Array.isArray(parsed.tracks) && parsed.tracks.length > 0
+        ? parsed.tracks
+        : INITIAL_PORTAL_STATE.tracks,
       requests: parsed.requests,
       users: parsed.users,
       settings: {

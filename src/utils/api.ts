@@ -19,6 +19,7 @@ import {
   RequestKnowledgeBase,
   RequestPriority,
   TestCategory,
+  TestTrack,
 } from '../types/portal';
 
 // Keep the session token strictly in React/JS memory — never in localStorage or sessionStorage.
@@ -169,6 +170,40 @@ export const portalApi = {
     requestJson<{ state: PortalState }>('/api/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
+    }),
+
+  createTrack: (track: {
+    id: string;
+    label: string;
+    shortLabel: string;
+    description: string;
+    isPrimary: boolean;
+    enabled: boolean;
+    order?: number;
+  }) =>
+    requestJson<{ id: string; state: PortalState }>('/api/tracks', {
+      method: 'POST',
+      body: JSON.stringify(track),
+    }),
+
+  updateTrack: (
+    id: string,
+    track: Partial<Pick<TestTrack, 'label' | 'shortLabel' | 'description' | 'isPrimary' | 'enabled' | 'order'>>,
+  ) =>
+    requestJson<{ id: string; state: PortalState }>(`/api/tracks/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(track),
+    }),
+
+  deleteTrack: (id: string) =>
+    requestJson<{ state: PortalState }>(`/api/tracks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  reorderTracks: (orderedIds: string[]) =>
+    requestJson<{ state: PortalState }>('/api/tracks/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ orderedIds }),
     }),
 
   createUser: (user: Omit<PortalUser, 'id'> & { id?: string }) =>

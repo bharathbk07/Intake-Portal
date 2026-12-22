@@ -1,6 +1,20 @@
 export type UserRole = 'submitter' | 'reviewer' | 'team_member' | 'admin';
 
-export type TestCategory = 'performance' | 'security' | 'resilience' | 'e2e';
+export type TestCategory = string;
+
+export interface TestTrack {
+  id: TestCategory;
+  label: string;
+  shortLabel: string;
+  description: string;
+  isPrimary: boolean;
+  enabled: boolean;
+  order: number;
+  questionCount?: number;
+  requestCount?: number;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+}
 
 export type RequestStatus =
   | 'submitted'
@@ -69,7 +83,7 @@ export interface PortalSettings {
   submissionsOpen: boolean;
   pausedMessage: string;
   announcementBanner: string;
-  enabledCategories: Record<TestCategory, boolean>;
+  enabledCategories: Record<string, boolean>;
   triageSlaHours: number;
   standardLeadTimeDays: number;
   showSlaGuidance: boolean;
@@ -116,6 +130,7 @@ export interface PublicAiStatus {
 
 export interface PublicIntakeConfigResponse {
   settings: PortalSettings;
+  tracks: TestTrack[];
   questions: IntakeQuestion[];
   aiStatus: PublicAiStatus;
   demoMode: boolean;
@@ -263,6 +278,7 @@ export interface IntakeRequest {
 export interface PortalState {
   questions: IntakeQuestion[];
   settings: PortalSettings;
+  tracks: TestTrack[];
   users: PortalUser[];
   requests: IntakeRequest[];
 }

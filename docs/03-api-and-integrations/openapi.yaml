@@ -1,0 +1,707 @@
+openapi: 3.1.0
+info:
+  title: Veritas NFT Intake Portal API
+  version: 0.0.0
+  description: >
+    Machine-readable OpenAPI 3.1 specification derived strictly from the Express 4
+    routes implemented in server.mjs (last reviewed 2026-12-22). Note: Live Jira/Confluence
+    MCP execution is intentionally fail-closed (HTTP 403) until per-user source authorization
+    is implemented.
+servers:
+  - url: http://localhost:3000
+    description: Local development / production single-node server
+  - url: https://ais-dev-y4qc74y5wcrnbfz7gfkf6u-773977375829.asia-northeast1.run.app
+    description: Development preview host
+  - url: https://ais-pre-y4qc74y5wcrnbfz7gfkf6u-773977375829.asia-northeast1.run.app
+    description: Shared preview host
+tags:
+  - name: Public Intake
+    description: Unauthenticated, rate-limited intake endpoints
+  - name: Health
+  - name: Auth
+  - name: Portal & Requests
+  - name: Admin - Form Builder & Settings
+  - name: LiteLLM AI
+  - name: MCP Integrations
+  - name: Knowledge Base
+  - name: Demo
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Opaque session token issued by /api/auth/login or /api/auth/claim-admin.
+        Stored SHA-256 hashed in SQLite auth_sessions with 12-hour TTL.
+        Internal roles only (admin, reviewer, team_member).
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: string
+    CategoryKey:
+      type: string
+      enum: [e2e, performance, resilience, security]
+    RequestStatus:
+      type: string
+      enum: [submitted, under_review, changes_requested, assigned, in_progress, completed]
+    RoleKey:
+      type: string
+      enum: [admin, reviewer, team_member, submitter]
+    BranchCondition:
+      type: object
+      required: [dependsOnQuestionId, operator]
+      properties:
+        dependsOnQuestionId:
+          type: string
+        operator:
+          type: string
+          enum: [equals, not_equals, includes, is_true, is_false]
+        value:
+          oneOf:
+            - type: string
+            - type: boolean
+            - type: number
+    Question:
+      type: object
+      required: [id, section, categoryScope, label, type, required, isVisible, sortOrder]
+      properties:
+        id: { type: string }
+        section:
+          type: string
+          enum: [system_context, nfr_targets, environment_readiness, custom]
+        categoryScope:
+          type: string
+          enum: [all, e2e, performance, resilience, security]
+        label: { type: string }
+        helperText: { type: ["string", "null"] }
+        placeholder: { type: ["string", "null"] }
+        type:
+          type: string
+          enum: [text, textarea, select, multiselect, number, boolean]
+        options:
+          type: array
+          items: { type: string }
+        required: { type: boolean }
+        isVisible: { type: boolean }
+        sortOrder: { type: integer }
+        isCore: { type: boolean }
+        condition:
+          oneOf:
+            - $ref: "#/components/schemas/BranchCondition"
+            - type: "null"
+    PortalSettings:
+      type: object
+      properties:
+        portalName: { type: string }
+        portalTagline: { type: string }
+        submissionsOpen: { type: boolean }
+        pausedMessage: { type: string }
+        announcementBanner: { type: string }
+        enabledCategories:
+          type: object
+          properties:
+            e2e: { type: boolean }
+            performance: { type: boolean }
+            resilience: { type: boolean }
+            security: { type: boolean }
+        triageSlaHours: { type: integer }
+        standardLeadTimeDays: { type: integer }
+        showSlaGuidance: { type: boolean }
+        requireArchitectureLink: { type: boolean }
+    LiteLlmSettings:
+      type: object
+      required: [enabled, model, timeoutMs, mockFallbackEnabled, maxQuestions]
+      properties:
+        enabled: { type: boolean }
+        model: { type: string }
+        timeoutMs: { type: integer, minimum: 1000 }
+        mockFallbackEnabled: { type: boolean }
+        maxQuestions: { type: integer, minimum: 1 }
+    McpConnectionInput:
+      type: object
+      required: [name, connector, endpointUrl, secretEnvVar]
+      properties:
+        name: { type: string }
+        connector:
+          type: string
+          enum: [jira, confluence]
+        endpointUrl:
+          type: string
+          format: uri
+        secretEnvVar:
+          type: string
+          description: Environment variable name holding the server-side token (never a raw secret).
+        allowedScopes:
+          type: array
+          items: { type: string }
+        enabledTools:
+          type: array
+          items:
+            type: string
+            enum:
+              - jira_search_issues
+              - jira_get_issue
+              - jira_get_acceptance_criteria
+              - confluence_search_pages
+              - confluence_get_page
+        timeoutMs: { type: integer }
+        enabled: { type: boolean }
+    McpSettingsInput:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        mode:
+          type: string
+          enum: [synthetic_demo, live_mcp]
+        autoRunOnAssign: { type: boolean }
+        jiraEnabled: { type: boolean }
+        confluenceEnabled: { type: boolean }
+        timeoutMs: { type: integer }
+        allowedJiraProjects:
+          type: array
+          items: { type: string }
+        allowedConfluenceSpaces:
+          type: array
+          items: { type: string }
+        enabledTools:
+          type: array
+          items: { type: string }
+        demoScenario: { type: string }
+    PublicIntakeSubmission:
+      type: object
+      required:
+        - title
+        - applicationName
+        - businessUnit
+        - category
+        - priority
+        - targetReleaseDate
+        - environment
+        - submitterName
+        - submitterEmail
+        - answers
+      properties:
+        title: { type: string }
+        applicationName: { type: string }
+        businessUnit: { type: string }
+        category: { $ref: "#/components/schemas/CategoryKey" }
+        priority: { type: string }
+        targetReleaseDate: { type: string }
+        environment: { type: string }
+        submitterName: { type: string }
+        submitterEmail: { type: string, format: email }
+        website:
+          type: string
+          description: Honeypot field; must be empty.
+        answers:
+          type: object
+          additionalProperties: true
+        aiFollowUps:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    RequestPatch:
+      type: object
+      properties:
+        title: { type: string }
+        applicationName: { type: string }
+        businessUnit: { type: string }
+        category: { $ref: "#/components/schemas/CategoryKey" }
+        priority: { type: string }
+        targetReleaseDate: { type: string }
+        environment: { type: string }
+        status: { $ref: "#/components/schemas/RequestStatus" }
+        reviewerNotes: { type: ["string", "null"] }
+        assigneeId: { type: ["string", "null"] }
+        assigneeName: { type: ["string", "null"] }
+        dueDate: { type: ["string", "null"] }
+        coordinationStatus: { type: ["string", "null"] }
+        nextStep: { type: ["string", "null"] }
+        executionReport:
+          type: ["object", "null"]
+          additionalProperties: true
+paths:
+  /api/public/intake/config:
+    get:
+      tags: [Public Intake]
+      summary: Fetch public portal settings and visible intake questions
+      responses:
+        "200":
+          description: Public intake configuration (Cache-Control no-store)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settings: { $ref: "#/components/schemas/PortalSettings" }
+                  questions:
+                    type: array
+                    items: { $ref: "#/components/schemas/Question" }
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /api/public/intake/follow-ups:
+    post:
+      tags: [Public Intake]
+      summary: Generate sanitized AI follow-up questions for public intake
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Follow-up questions or fallback notice (env/host details stripped)
+        "400":
+          description: Invalid payload
+        "429":
+          description: Rate limit exceeded
+  /api/public/intake/requests:
+    post:
+      tags: [Public Intake]
+      summary: Submit an intake request anonymously (128kb cap, honeypot, branch validation)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublicIntakeSubmission" }
+      responses:
+        "201":
+          description: Intake request created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, example: NFT-2026-0110 }
+                  status: { type: string, example: submitted }
+                  createdAt: { type: string, format: date-time }
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "403":
+          description: Submissions paused or track disabled
+        "429":
+          description: Rate limit exceeded
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Basic server liveness check
+      responses:
+        "200":
+          description: Server healthy
+  /api/auth/status:
+    get:
+      tags: [Auth]
+      summary: Check bootstrap Admin Claim and passcode status
+      responses:
+        "200":
+          description: Auth bootstrap status
+  /api/auth/claim-admin:
+    post:
+      tags: [Auth]
+      summary: First-run bootstrap to claim primary admin password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, minLength: 8 }
+      responses:
+        "200":
+          description: Admin credential set and session issued
+        "403":
+          description: Disabled because VERITAS_ADMIN_PASSCODE is configured
+        "409":
+          description: Admin already claimed
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate internal staff (admin, reviewer, team_member)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Session token and user profile
+        "401":
+          description: Invalid credentials or non-internal role
+        "429":
+          description: Rate limit exceeded
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke current Bearer session token if provided
+      responses:
+        "200":
+          description: Logged out
+  /api/auth/set-password:
+    post:
+      tags: [Auth]
+      security: [{ BearerAuth: [] }]
+      summary: Set password for self (requires currentPassword) or another internal user (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [newPassword]
+              properties:
+                userId: { type: string }
+                currentPassword: { type: string }
+                newPassword: { type: string }
+      responses:
+        "200": { description: Password updated }
+        "400": { description: Validation error or submitter role rejected }
+        "401": { description: Unauthorized }
+        "403": { description: Forbidden }
+  /api/portal:
+    get:
+      tags: [Portal & Requests]
+      security: [{ BearerAuth: [] }]
+      summary: Fetch role-scoped portal state
+      responses:
+        "200": { description: Role-scoped portal state }
+        "401": { description: Unauthorized }
+  /api/requests:
+    post:
+      tags: [Portal & Requests]
+      security: [{ BearerAuth: [] }]
+      summary: Create request internally (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200": { description: Request created }
+        "401": { description: Unauthorized }
+        "403": { description: Admin role required }
+  /api/requests/{id}:
+    patch:
+      tags: [Portal & Requests]
+      security: [{ BearerAuth: [] }]
+      summary: Update request (role/assignee scoped; auto-runs KB when transitioning to assigned)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RequestPatch" }
+      responses:
+        "200": { description: Updated portal state }
+        "400": { description: Invalid transition or payload }
+        "401": { description: Unauthorized }
+        "403": { description: Forbidden for role/non-assignee }
+        "404": { description: Request not found }
+  /api/questions:
+    post:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Create intake question (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200": { description: Question created }
+        "403": { description: Admin role required }
+  /api/questions/{id}:
+    put:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Update intake question (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200": { description: Question updated }
+        "403": { description: Admin role required }
+    delete:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Delete question and clear orphaned condition_json references (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Question deleted }
+        "403": { description: Admin role required }
+  /api/questions/reorder:
+    post:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Reorder intake questions (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderedIds]
+              properties:
+                orderedIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200": { description: Questions reordered }
+        "403": { description: Admin role required }
+  /api/settings:
+    put:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Update singleton portal_settings (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PortalSettings" }
+      responses:
+        "200": { description: Settings updated }
+        "403": { description: Admin role required }
+  /api/users:
+    post:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Create directory user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200": { description: User created }
+        "403": { description: Admin role required }
+  /api/users/{id}:
+    put:
+      tags: [Admin - Form Builder & Settings]
+      security: [{ BearerAuth: [] }]
+      summary: Update directory user (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200": { description: User updated }
+        "403": { description: Admin role required }
+  /api/ai/status:
+    get:
+      tags: [LiteLLM AI]
+      security: [{ BearerAuth: [] }]
+      summary: Get effective LiteLLM status (no secrets)
+      responses:
+        "200": { description: LiteLLM effective status }
+        "401": { description: Unauthorized }
+  /api/ai/settings:
+    get:
+      tags: [LiteLLM AI]
+      security: [{ BearerAuth: [] }]
+      summary: Read runtime LiteLLM settings (admin only)
+      responses:
+        "200": { description: Runtime LiteLLM settings and env status flags }
+        "403": { description: Admin role required }
+    put:
+      tags: [LiteLLM AI]
+      security: [{ BearerAuth: [] }]
+      summary: Update runtime LiteLLM settings with strict boolean/int validation (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LiteLlmSettings" }
+      responses:
+        "200": { description: Settings updated }
+        "400": { description: Validation error }
+        "403": { description: Admin role required }
+  /api/ai/follow-ups:
+    post:
+      tags: [LiteLLM AI]
+      security: [{ BearerAuth: [] }]
+      summary: Generate AI follow-up questions for authenticated users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200": { description: Generated follow-ups or mock fallback }
+        "401": { description: Unauthorized }
+  /api/mcp/settings:
+    get:
+      tags: [MCP Integrations]
+      security: [{ BearerAuth: [] }]
+      summary: Read global MCP settings and source-auth readiness (admin only)
+      responses:
+        "200": { description: MCP settings and env presence flags }
+        "403": { description: Admin role required }
+    put:
+      tags: [MCP Integrations]
+      security: [{ BearerAuth: [] }]
+      summary: Update global MCP settings (live_mcp rejected 403 fail-closed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/McpSettingsInput" }
+      responses:
+        "200": { description: MCP settings updated }
+        "400": { description: Invalid settings or disallowed tools }
+        "403": { description: Admin required or live_mcp blocked fail-closed }
+  /api/mcp/connections:
+    get:
+      tags: [MCP Integrations]
+      security: [{ BearerAuth: [] }]
+      summary: List configured Jira and Confluence MCP connections (admin only)
+      responses:
+        "200": { description: MCP connections (env var names only) }
+        "403": { description: Admin role required }
+    post:
+      tags: [MCP Integrations]
+      security: [{ BearerAuth: [] }]
+      summary: Create MCP connection with SSRF URL validation (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/McpConnectionInput" }
+      responses:
+        "200": { description: Connection created }
+        "400": { description: Invalid URL, connector, or tool allowlist }
+        "403": { description: Admin role required }
+  /api/mcp/connections/{id}:
+    put:
+      tags: [MCP Integrations]
+      security: [{ BearerAuth: [] }]
+      summary: Update MCP connection with SSRF URL validation (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/McpConnectionInput" }
+      responses:
+        "200": { description: Connection updated }
+        "400": { description: Validation error }
+        "403": { description: Admin role required }
+    delete:
+      tags: [MCP Integrations]
+      security: [{ BearerAuth: [] }]
+      summary: Delete MCP connection (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Connection deleted }
+        "403": { description: Admin role required }
+  /api/requests/{id}/knowledge-base:
+    get:
+      tags: [Knowledge Base]
+      security: [{ BearerAuth: [] }]
+      summary: Fetch persisted knowledge base (admin, reviewer, or assigned team_member)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Knowledge base payload or empty state }
+        "401": { description: Unauthorized }
+        "403": { description: Not authorized for request }
+        "404": { description: Request not found }
+  /api/requests/{id}/knowledge-base/generate:
+    post:
+      tags: [Knowledge Base]
+      security: [{ BearerAuth: [] }]
+      summary: Generate/refresh request knowledge base (fail-closed 403 for live_mcp)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scenarioOverride:
+                  type: string
+                  description: Honored strictly when VERITAS_DEMO_MODE=true.
+      responses:
+        "200": { description: Generated knowledge base }
+        "400": { description: Request status not in assigned/in_progress/completed }
+        "401": { description: Unauthorized }
+        "403": { description: Forbidden or live_mcp auth_required fail-closed }
+        "404": { description: Request not found }
+  /api/reset-demo:
+    post:
+      tags: [Demo]
+      security: [{ BearerAuth: [] }]
+      summary: Reset isolated demo fixtures (requires admin AND VERITAS_DEMO_MODE=true)
+      responses:
+        "200": { description: Demo data reset }
+        "403": { description: Admin role or VERITAS_DEMO_MODE=true required }

@@ -17,7 +17,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { CATEGORY_META, INITIAL_PORTAL_STATE, ROLE_META } from './data/seedData';
+import { getTrackMeta, INITIAL_PORTAL_STATE, resolveTracks, ROLE_META } from './data/seedData';
 import {
   AiFollowUpsRecord,
   AnswerValue,
@@ -36,13 +36,13 @@ import {
   TestCategory,
 } from './types/portal';
 import { portalApi, setAuthToken, setOnUnauthorized } from './utils/api';
-import { AdminDashboard, AdminTab } from './components/AdminDashboard';
-import { AuthGate } from './components/AuthGate';
-import { IntakeFormView } from './components/IntakeFormView';
-import { RequestDetailDrawer } from './components/RequestDetailDrawer';
-import { ReviewerDashboard, ReviewerTab } from './components/ReviewerDashboard';
-import { SubmitterDashboard } from './components/SubmitterDashboard';
-import { TeamMemberDashboard } from './components/TeamMemberDashboard';
+import { AdminDashboard, AdminTab } from './components/admin/AdminDashboard';
+import { AuthGate } from './components/auth/AuthGate';
+import { IntakeFormView } from './components/intake/IntakeFormView';
+import { RequestDetailDrawer } from './components/requests/RequestDetailDrawer';
+import { ReviewerDashboard, ReviewerTab } from './components/dashboards/ReviewerDashboard';
+import { SubmitterDashboard } from './components/dashboards/SubmitterDashboard';
+import { TeamMemberDashboard } from './components/dashboards/TeamMemberDashboard';
 
 type ActiveView =
   | { kind: 'dashboard' }
@@ -251,6 +251,11 @@ export default function App() {
 
   const currentRole = authUser?.role || 'submitter';
 
+  const portalTracks = useMemo(
+    () => resolveTracks(portalState.tracks),
+    [portalState.tracks],
+  );
+
   const selectedRequest = useMemo(
     () => portalState.requests.find((r) => r.id === selectedRequestId) || null,
     [portalState.requests, selectedRequestId],
@@ -321,6 +326,7 @@ export default function App() {
 
     const activeSettings = publicConfig?.settings || INITIAL_PORTAL_STATE.settings;
     const activeQuestions = publicConfig?.questions || [];
+    const activeTracks = resolveTracks(publicConfig?.tracks);
 
     return (
       <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A] transition-colors duration-150 dark:bg-[#0B1120] dark:text-[#F1F5F9]">
@@ -419,7 +425,7 @@ export default function App() {
                     <div>
                       <dt className="text-[#64748B] dark:text-[#94A3B8]">Testing Track</dt>
                       <dd className="mt-0.5 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
-                        {CATEGORY_META[publicReceipt.category]?.label || publicReceipt.category}
+                        {getTrackMeta(publicReceipt.category, activeTracks).label}
                       </dd>
                     </div>
                     <div>
@@ -477,6 +483,7 @@ export default function App() {
               publicMode
               publicAiStatus={publicConfig.aiStatus}
               questions={activeQuestions}
+              tracks={activeTracks}
               settings={activeSettings}
               submitting={publicSubmitting}
               submitError={publicSubmitError}
@@ -539,7 +546,7 @@ export default function App() {
       } else {
         const res = await portalApi.createRequest({
           ...payload,
-          categoryLabel: CATEGORY_META[payload.category].label,
+          categoryLabel: getTrackMeta(payload.category, portalTracks).label,
         });
         setPortalState(res.state);
       }
@@ -702,6 +709,47 @@ export default function App() {
   const handleUpdateSettings = async (settings: PortalSettings) => {
     const res = await portalApi.updateSettings(settings);
     setPortalState(res.state);
+  };
+
+  const handleCreateTrack = async (track: {
+    id: string;
+    label: string;
+    shortLabel: string;
+    description: string;
+    isPrimary: boolean;
+    enabled: boolean;
+  }) => {
+    const res = await portalApi.createTrack(track);
+    setPortalState(res.state);
+    void loadPublicConfig();
+  };
+
+  const handleUpdateTrack = async (
+    id: string,
+    track: {
+      label: string;
+      shortLabel: string;
+      description: string;
+      isPrimary: boolean;
+      enabled: boolean;
+      order?: number;
+    },
+  ) => {
+    const res = await portalApi.updateTrack(id, track);
+    setPortalState(res.state);
+    void loadPublicConfig();
+  };
+
+  const handleDeleteTrack = async (id: string) => {
+    const res = await portalApi.deleteTrack(id);
+    setPortalState(res.state);
+    void loadPublicConfig();
+  };
+
+  const handleReorderTracks = async (orderedIds: string[]) => {
+    const res = await portalApi.reorderTracks(orderedIds);
+    setPortalState(res.state);
+    void loadPublicConfig();
   };
 
   const handleCreateUser = async (user: Omit<PortalUser, 'id'>) => {
@@ -1051,6 +1099,7 @@ export default function App() {
           ) : activeView.kind === 'new_request' ? (
             <IntakeFormView
               questions={portalState.questions}
+              tracks={portalTracks}
               settings={portalState.settings}
               currentUser={currentUser}
               initialCategory={activeView.initialCategory}
@@ -1062,6 +1111,7 @@ export default function App() {
           ) : activeView.kind === 'preview_form' ? (
             <IntakeFormView
               questions={portalState.questions}
+              tracks={portalTracks}
               settings={portalState.settings}
               currentUser={currentUser}
               initialCategory={activeView.initialCategory}
@@ -1073,6 +1123,7 @@ export default function App() {
           ) : currentRole === 'submitter' ? (
             <SubmitterDashboard
               requests={portalState.requests}
+              tracks={portalTracks}
               settings={portalState.settings}
               currentUser={currentUser}
               onStartNewRequest={(cat) =>
@@ -1087,6 +1138,7 @@ export default function App() {
             <ReviewerDashboard
               requests={portalState.requests}
               questions={portalState.questions}
+              tracks={portalTracks}
               users={portalState.users}
               currentUser={currentUser}
               activeTab={reviewerTab}
@@ -1097,6 +1149,7 @@ export default function App() {
           ) : currentRole === 'team_member' ? (
             <TeamMemberDashboard
               requests={portalState.requests}
+              tracks={portalTracks}
               currentUser={currentUser}
               onSelectRequest={(req) => setSelectedRequestId(req.id)}
               onStartExecution={handleStartExecution}
@@ -1107,6 +1160,7 @@ export default function App() {
               onChangeTab={setAdminTab}
               requests={portalState.requests}
               questions={portalState.questions}
+              tracks={portalTracks}
               settings={portalState.settings}
               users={portalState.users}
               currentUser={currentUser}
@@ -1116,6 +1170,10 @@ export default function App() {
               onDeleteQuestion={handleDeleteQuestion}
               onReorderQuestions={handleReorderQuestions}
               onUpdateSettings={handleUpdateSettings}
+              onCreateTrack={handleCreateTrack}
+              onUpdateTrack={handleUpdateTrack}
+              onDeleteTrack={handleDeleteTrack}
+              onReorderTracks={handleReorderTracks}
               onCreateUser={handleCreateUser}
               onUpdateUser={handleUpdateUser}
               onSetUserPassword={handleSetUserPassword}
@@ -1133,6 +1191,7 @@ export default function App() {
         <RequestDetailDrawer
           request={selectedRequest}
           questions={portalState.questions}
+          tracks={portalTracks}
           users={portalState.users}
           currentRole={currentRole}
           currentUser={currentUser}
